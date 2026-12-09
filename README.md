@@ -51,6 +51,7 @@ The game is the `game/` folder. `game/index.html` is the entry point.
   This repository is published with GitHub Pages for testing:
   - Game: https://blinkypanoptes.github.io/Alef-Marble-Maze/game/
   - Simulator (desktop): https://blinkypanoptes.github.io/Alef-Marble-Maze/dev/tilt-simulator.html
+  - Sensor check (phone or tablet): https://blinkypanoptes.github.io/Alef-Marble-Maze/dev/sensor-check.html
 
   A push to `main` updates the site within a minute or two. GitHub Pages lets browsers cache files for up to 10
   minutes, so a phone may show the old version until then. Clearing the browser's data for the site, or a
@@ -71,6 +72,7 @@ game/                      ← the Web Object. Only this folder ships.
   assets/                  panel.png (unchanged copy), btn-close.png, btn-audio-on.png, btn-audio-off.png
 dev/                       development only, never shipped
   tilt-simulator.html      desktop tilt simulator (loads the game in an iframe)
+  sensor-check.html        on-device check: raw sensor values, the direction the game reads, a free-rolling dot
   tests/run-tests.js       unit tests: node dev/tests/run-tests.js
 tools/                     how geometry.js was produced (Python 3 with numpy, scipy, Pillow)
   trace_centerline.py      finds the groove centre line in "Alef Marble Maze.jpeg"
