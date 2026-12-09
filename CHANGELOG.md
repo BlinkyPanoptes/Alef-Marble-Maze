@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-10: Bug check
+
+- Fixed: "level" (set by the start tap) was stored relative to the device body. Turning the iPad round to the
+  other landscape orientation mid-game read as an almost full tilt, and the marble raced off with no way to
+  reset. It is now stored relative to the screen the player sees.
+- Added physical-pose tests (`dev/tests/run-tests.js`): the tilt directions are right in both landscape
+  orientations at any holding angle, as long as the device reports its sensors and screen orientation the
+  standard way.
+- Added `dev/tests/route-check.js`: every sharp corner on the real route can be rounded.
+- The sensor check page (`dev/sensor-check.html`) now starts on its own and explains its status in plain words.
+
 ## 2026-12-10: The red circle is the marble
 
 Confirmed after the first test on a phone: the red ball in the mockup is the marble, and its arrow was a

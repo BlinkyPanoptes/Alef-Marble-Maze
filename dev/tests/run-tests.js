@@ -86,6 +86,77 @@ test('null readings (no sensor) are ignored', () => {
   t._onOrientation({ beta: null, gamma: null }); assert.strictEqual(t.hasReading, false);
 });
 
+console.log('physical poses (device held like a player holds it)');
+/* Earth frame: x east, y north, z up. The player faces north.
+ * Build the device's real rotation for a pose, derive the beta/gamma a
+ * browser reports for it (W3C Z-X'-Y'' angles, gamma in [-90, 90)), feed
+ * them to the game's tilt code and check the direction it reads. */
+function rotX(t) { const c = Math.cos(t), s = Math.sin(t); return [1, 0, 0, 0, c, -s, 0, s, c]; }
+function rotY(t) { const c = Math.cos(t), s = Math.sin(t); return [c, 0, s, 0, 1, 0, -s, 0, c]; }
+function rotZ(t) { const c = Math.cos(t), s = Math.sin(t); return [c, -s, 0, s, c, 0, 0, 0, 1]; }
+function mul(a, b) {
+  const r = new Array(9).fill(0);
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) for (let k = 0; k < 3; k++) r[i * 3 + j] += a[i * 3 + k] * b[k * 3 + j];
+  return r;
+}
+function eulerFromR(R) {
+  // R = Rz(alpha) Rx(beta) Ry(gamma): third row = [-cb*sg, sb, cb*cg]
+  const D = 180 / Math.PI;
+  let b = Math.asin(Math.max(-1, Math.min(1, R[7])));
+  let g = Math.atan2(-R[6], R[8]);
+  if (g >= Math.PI / 2 || g < -Math.PI / 2) { // pick the solution with gamma in [-90, 90)
+    b = Math.PI - b; if (b >= Math.PI) b -= 2 * Math.PI;
+    g = Math.atan2(R[6], -R[8]);
+  }
+  return { beta: b * D, gamma: g * D };
+}
+const RAD = Math.PI / 180;
+/* Pose: landscape with the device top pointing to the player's left
+ * (screen angle 90) or right (screen angle 270 / -90), leaned back toward the
+ * player by `lean` degrees, then tipped: side < 0 lowers the left edge,
+ * fwd < 0 lowers the far (top-of-screen) edge. */
+function pose(screenAngle, lean, side, fwd) {
+  const spin = rotZ((screenAngle === 90 ? 90 : -90) * RAD);
+  return mul(rotY(side * RAD), mul(rotX((lean + fwd) * RAD), spin)); // rotY(+) raises the east edge
+}
+function readDirection(screenAngle, lean, side, fwd) {
+  const t = new tilt.TiltInput({ addEventListener() {}, orientation: screenAngle === 90 ? 90 : -90 });
+  t._listen();
+  t._onOrientation(eulerFromR(pose(screenAngle, lean, 0, 0)));   // tap: neutral
+  t._onOrientation(eulerFromR(pose(screenAngle, lean, side, fwd)));
+  return t.raw;
+}
+test('pose model: device flat portrait reads beta 0, gamma 0', () => {
+  const e = eulerFromR(rotZ(0)); near(e.beta, 0); near(e.gamma, 0);
+});
+test('pose model: upright portrait facing the player reads beta 90', () => {
+  const e = eulerFromR(rotX(90 * RAD)); near(e.beta, 90, 1e-6);
+});
+for (const angle of [90, 270]) {
+  for (const lean of [0, 30, 50, 70, 85]) {
+    test(`landscape ${angle}, held leaning back ${lean} deg: all four tilts read the right way`, () => {
+      const L = readDirection(angle, lean, -10, 0), Rr = readDirection(angle, lean, 10, 0);
+      const U = readDirection(angle, lean, 0, -10), Dn = readDirection(angle, lean, 0, 10);
+      const msg = (n, v) => `${n}: x ${v.x.toFixed(3)}, y ${v.y.toFixed(3)}`;
+      assert.ok(L.x < -0.1 && Math.abs(L.y) < Math.abs(L.x) * 0.2, msg('left edge down', L));
+      assert.ok(Rr.x > 0.1 && Math.abs(Rr.y) < Math.abs(Rr.x) * 0.2, msg('right edge down', Rr));
+      assert.ok(U.y < -0.1 && Math.abs(U.x) < Math.abs(U.y) * 0.2, msg('far edge down', U));
+      assert.ok(Dn.y > 0.1 && Math.abs(Dn.x) < Math.abs(Dn.y) * 0.2, msg('near edge down', Dn));
+    });
+  }
+}
+
+test('turning the device to the other landscape mid-game keeps "level" (no runaway marble)', () => {
+  const win = { addEventListener() {}, orientation: 90 };
+  const t = new tilt.TiltInput(win); t._listen();
+  t._onOrientation(eulerFromR(pose(90, 50, 0, 0)));   // tap in landscape 90, leaning back 50
+  win.orientation = -90;                              // player turns the iPad round
+  t._onOrientation(eulerFromR(pose(270, 50, 0, 0)));  // held the same way relative to the player
+  assert.ok(Math.hypot(t.raw.x, t.raw.y) < 0.02, `reads x ${t.raw.x.toFixed(3)}, y ${t.raw.y.toFixed(3)}`);
+  t._onOrientation(eulerFromR(pose(270, 50, -10, 0))); // and directions still work after turning
+  assert.ok(t.raw.x < -0.1, 'left edge down still reads left');
+});
+
 console.log('physics');
 const straight = polylineTrack([[0, 0], [300, 0]]);
 test('starts at s = 0 and stays still without tilt', () => {

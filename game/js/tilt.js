@@ -84,7 +84,7 @@
   function TiltInput(win) {
     this.win = win;
     this.listening = false;
-    this.neutral = null;   // device-frame "down" captured as the neutral pose
+    this.neutral = null;   // screen-frame "down" captured as the neutral pose
     this.toNeutral = null; // rotation taking the neutral pose to "flat"
     this.raw = { x: 0, y: 0 };
     this.hasReading = false;
@@ -124,14 +124,19 @@
   TiltInput.prototype._onOrientation = function (e) {
     if (e.beta == null || e.gamma == null) return; // no sensor (desktop)
     var down = downFromEuler(e.beta, e.gamma);
+    // Express "down" in screen axes first (x right, y up, z out of the screen),
+    // so the neutral pose is kept relative to the screen the player sees. If
+    // the player turns the device to the other landscape mid-game, holding it
+    // the same way, the reading stays level instead of jumping.
+    var s = deviceToScreen(down[0], down[1], screenAngle(this.win));
+    var v = [s.x, -s.y, down[2]];
     if (!this.neutral) {
-      this.neutral = down;
-      this.toNeutral = rotationAligning(down, [0, 0, -1]);
+      this.neutral = v;
+      this.toNeutral = rotationAligning(v, [0, 0, -1]);
     }
-    var rel = applyMat(this.toNeutral, down);
-    var s = deviceToScreen(rel[0], rel[1], screenAngle(this.win));
-    this.raw.x = s.x;
-    this.raw.y = s.y;
+    var rel = applyMat(this.toNeutral, v);
+    this.raw.x = rel[0];
+    this.raw.y = -rel[1];
     this.hasReading = true;
   };
 

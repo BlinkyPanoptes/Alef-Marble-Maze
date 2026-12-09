@@ -75,6 +75,7 @@ dev/                       development only, never shipped
   tilt-simulator.html      desktop tilt simulator (loads the game in an iframe)
   sensor-check.html        on-device check: raw sensor values, the direction the game reads, a free-rolling dot
   tests/run-tests.js       unit tests: node dev/tests/run-tests.js
+  tests/route-check.js     corner check on the real Alef route: node dev/tests/route-check.js
 tools/                     how geometry.js was produced (Python 3 with numpy, scipy, Pillow)
   trace_centerline.py      finds the groove centre line in "Alef Marble Maze.jpeg"
   build_geometry.py        smooths it, fits it between the bands, writes game/js/geometry.js
@@ -124,7 +125,9 @@ marble can go cannot drift apart.
 - Reads `deviceorientation` (`beta`, `gamma`) and turns it into a gravity direction in the device frame. A vector
   avoids the angle jumps of raw Euler angles when the iPad is held upright.
 - **Neutral pose:** the first reading after the start tap is stored. Every later reading is measured relative to
-  that pose, so a child holding the iPad tilted toward them starts at "level".
+  that pose, so a child holding the iPad tilted toward them starts at "level". The pose is stored relative to the
+  screen the player sees, not the device body, so turning the iPad round to the other landscape orientation
+  mid-game does not register as a tilt.
 - **Orientation:** the device-frame vector is rotated into screen axes using `window.orientation` (iOS) or
   `screen.orientation.angle`. That covers both landscape orientations and portrait.
 - **Smoothing:** `game.js` applies a low-pass filter (time constant 0.06 s). `physics.js` applies a small
@@ -183,6 +186,9 @@ Confirmed on 2026-12-10 for the prototype. Kept as they are until the next visua
 | 2026-12-10 | Same, 1536 × 791 window | Board scales to 1055 × 791 (4:3), centred, letterboxed | Pass |
 | 2026-12-10 | Same, after the config move and flag removal | 22/22 unit tests; both markers plain; scripted full route still 13.6 s and stops on the green centre (movement unchanged) | Pass |
 | 2026-12-10 | Same, red circle as the marble | 22/22 unit tests; red marble renders at the start, rolls along the route, no blue marble. Real route and physics code run at exact 1/120 s steps with a steady 12° tilt along the route: finishes in 12.6 s, exactly on the green centre. (The automated Chrome window gave only a few frames per second, so the live-page run was slowed down; that was the test environment.) | Pass |
+| 2026-12-10 | Node 26, `node dev/tests/run-tests.js` | Physical-pose tests: the device modelled held sideways (both landscape orientations), leaning back 0 to 85 degrees; the sensor values a spec-following browser reports for each pose go through the game's tilt code. All four tilts (left, right, away, toward) read the right way. A deliberately wrong screen orientation makes the test fail, so it can catch a direction bug. | 35/35 pass |
+| 2026-12-10 | Same | Bug found and fixed: turning the iPad to the other landscape orientation mid-game read as an almost full tilt (0.985), so the marble would race off with no way to reset. "Level" is now kept relative to the screen. A test covers it. | Fixed |
+| 2026-12-10 | Node 26, `node dev/tests/route-check.js` | All 10 sharp corners of the real route (62 to 151 degrees): a player who tilts along the stroke and then toward the next stroke gets round every one, at 8, 15 and 25 degrees. Whole route at 15 degrees: 10.5 s. | Pass |
 
 ### Not tested yet (needs a real iPad and Storyline)
 - **Everything with real sensors:** the permission prompt on tap, the direction mapping in both landscape
