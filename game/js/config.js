@@ -48,9 +48,10 @@
     },
 
     pieces: {
-      // Visual sizes (game px, on the 720 x 540 board). Visual only.
-      markerRadius: 21,    // red and green circles, rim included
-      marbleRadius: 8.5
+      // Visual sizes (game px, on the 720 x 540 board), rim included. Visual only:
+      // the route and where the marble can go do not change with them.
+      marbleRadius: 21,    // the red marble
+      targetRadius: 21     // the green target circle
     }
   };
 

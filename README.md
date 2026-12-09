@@ -1,7 +1,7 @@
 # Alef Marble Maze
 
-The player tilts an iPad to roll a marble along a groove shaped like the outline of the Hebrew letter Alef (א),
-from the red circle to the green circle. This is an HTML/CSS/JS game for a Storyline 360 Web Object, with a
+The player tilts an iPad to roll the red marble along a groove shaped like the outline of the Hebrew letter Alef
+(א), from its starting point to the green circle. This is an HTML/CSS/JS game for a Storyline 360 Web Object, with a
 720 × 540 board (4:3, landscape).
 
 > Note: `DOCUMENTATION_STANDARD.md` refers to a 14-section `README_TEMPLATE.md`, but that template is not in
@@ -17,9 +17,10 @@ Status words follow the standard: **Implemented**, **Not verified**, **Not built
 | Alef route traced from the reference, one open SVG path, used for both drawing and movement | Implemented |
 | Alef fits between the panel's upper and lower bands, proportions kept | Implemented |
 | Engraved-groove look | Implemented |
-| Red and green circles: plain (no arrow, no flag), enlarged to 21 px radius, no overlap | Implemented |
-| Marble starts at the red centre and finishes at the green centre | Implemented |
-| Markers and marble drawn in code, separate from the board and the track | Implemented |
+| The red circle is the marble; there is no separate marble | Implemented |
+| Red marble and green circle: plain (no arrow, no flag), enlarged to 21 px radius, no overlap at the start | Implemented |
+| Red marble starts at the route's start point and finishes on the green centre | Implemented |
+| Marble and green circle drawn in code, separate from the board and the track | Implemented |
 | Tilt moves the marble forwards and backwards along the route; corners need a change of tilt | Implemented (desktop simulator only), Not verified on iPad |
 | Friction, damping and a speed limit | Implemented |
 | All movement values adjustable in one file (`js/config.js`) for tuning on the iPad | Implemented, values not yet tuned on a device |
@@ -63,7 +64,7 @@ The game is the `game/` folder. `game/index.html` is the entry point.
 game/                      ← the Web Object. Only this folder ships.
   index.html               page structure: panel, track SVG, pieces SVG, two buttons
   js/config.js             ALL tunable values: movement sensitivity, friction, speed limit, smoothing, sizes
-  css/game.css             layout (percentages of 720×540), groove, marker, marble and button styles
+  css/game.css             layout (percentages of 720×540), groove, marble, green circle and button styles
   js/geometry.js           GENERATED Alef route (SVG path data) and the red and green centres
   js/tilt.js               sensor permission, neutral-pose calibration, orientation mapping
   js/track.js              arc-length lookup table built from the route's SVG path
@@ -107,8 +108,8 @@ builds the movement table (`track.js`) from the rim layer's own `<path>` element
 marble can go cannot drift apart.
 
 ### Marble movement (`physics.js`)
-- The marble's only position is `s`, its distance along the route. `s = 0` is the red centre and `s = length` is
-  the green centre. It cannot leave the route, and it cannot cross the gap between red and green, because that
+- The marble's only position is `s`, its distance along the route. `s = 0` is the red marble's starting point and
+  `s = length` is the green centre. It cannot leave the route, and it cannot cross the gap between red and green, because that
   gap is not part of the route.
 - Acceleration = `gravity × (tilt · route direction at s)`. Tilting across the groove does nothing. At a sharp
   corner the marble settles in the corner until the tilt changes, as it would in a real groove.
@@ -150,8 +151,8 @@ again. No other file needs to change.
 | `physics.cornerLoss` | 0.25 /rad | speed kept after a turn = e^(−0.25 × angle) |
 | `tilt.smoothing` | 0.06 s | sensor low-pass: higher is smoother but laggier |
 | `loop.fixedStep` | 1/120 s | physics step; leave as is |
-| `pieces.markerRadius` | 21 px | red and green circles. Visual only; does not change the route |
-| `pieces.marbleRadius` | 8.5 px | visual only |
+| `pieces.marbleRadius` | 21 px | the red marble. Visual only; does not change the route |
+| `pieces.targetRadius` | 21 px | the green circle. Visual only |
 
 Suggested order when tuning on the iPad: `gravity` first (does a comfortable tilt feel right?), then `maxSpeed`
 (is it controllable on the long diagonals?), then `rollingResistance` and `deadzone` (does it stay still when it
@@ -160,12 +161,15 @@ should?), then `cornerLoss` (do corners feel natural?).
 ## 5. Visual decisions
 
 Confirmed on 2026-12-10 for the prototype. Kept as they are until the next visual review:
-- **Markers:** red and green are both plain circles (cream rim, coloured face), 21 px radius. Centres are where
-  the reference has them, 49 px apart, which leaves a 7 px gap.
+- **Red marble:** the red circle in the mockup is the marble (confirmed 2026-12-10). Its arrow was a direction
+  hint and has been removed. The marble is a plain red circle with a cream rim and a soft shadow, 21 px radius.
+  The earlier blue marble has been removed.
+- **Green circle:** plain, 21 px radius, where the mockup has it. At the start the two circles are 49 px apart
+  centre to centre, which leaves a 7 px gap. At the finish the red marble sits exactly on top of the green circle
+  and covers it, because they are the same size.
 - **Audio button:** upper-left of the top band. **X button:** upper-right.
-- **Marble:** blue glass, like the earlier tilt prototype in the WhatsApp video.
-- **Groove width and Alef proportions:** unchanged. The groove is drawn wider than in the mockup (16 px outer)
-  so the 17 px marble looks seated in it. The route shape is unchanged.
+- **Groove width and Alef proportions:** unchanged. The groove (16 px outer) is narrower than the 42 px marble, so
+  the marble rides over the groove rather than inside it. The route shape is unchanged.
 
 ## 6. Testing
 
@@ -178,6 +182,7 @@ Confirmed on 2026-12-10 for the prototype. Kept as they are until the next visua
 | 2026-12-10 | Same | Audio button switches images and `aria-pressed`; X does nothing; neither button starts the game | Pass |
 | 2026-12-10 | Same, 1536 × 791 window | Board scales to 1055 × 791 (4:3), centred, letterboxed | Pass |
 | 2026-12-10 | Same, after the config move and flag removal | 22/22 unit tests; both markers plain; scripted full route still 13.6 s and stops on the green centre (movement unchanged) | Pass |
+| 2026-12-10 | Same, red circle as the marble | 22/22 unit tests; red marble renders at the start, rolls along the route, no blue marble. Real route and physics code run at exact 1/120 s steps with a steady 12° tilt along the route: finishes in 12.6 s, exactly on the green centre. (The automated Chrome window gave only a few frames per second, so the live-page run was slowed down; that was the test environment.) | Pass |
 
 ### Not tested yet (needs a real iPad and Storyline)
 - **Everything with real sensors:** the permission prompt on tap, the direction mapping in both landscape

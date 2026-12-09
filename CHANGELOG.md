@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-12-10: The red circle is the marble
+
+Confirmed after the first test on a phone: the red ball in the mockup is the marble, and its arrow was a
+direction hint.
+
+- Removed the blue marble and the separate red start marker. The red circle now rolls along the route from the
+  start to the green circle. It looks the same as before: plain, with a cream rim, plus a soft shadow.
+- Sizes stay enlarged: red marble and green circle both 21 px radius (`pieces.marbleRadius`,
+  `pieces.targetRadius` in `config.js`; `pieces.markerRadius` was removed).
+- Movement mechanics and tuning values unchanged.
+- Added `dev/sensor-check.html` (dev only) to check the tilt directions on a real device.
+
 ## 2026-12-10: Plain markers, one tuning file
 
 Requested in the review of the first implementation. Movement mechanics unchanged.

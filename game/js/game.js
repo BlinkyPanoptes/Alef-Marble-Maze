@@ -48,24 +48,23 @@
     if (layer[0] === 'g-rim') routePath = p; // untransformed layer: used for the physics
   });
 
-  // ---- Markers and marble (separate layer from the track).
-  function marker(c, kind) {
-    var g = el('g', { 'class': 'marker marker-' + kind, transform: 'translate(' + c.x + ' ' + c.y + ')' }, piecesSvg);
-    var r = CONFIG.pieces.markerRadius;
-    // Plain circles: cream rim, coloured face, thin inner edge.
-    el('circle', { 'class': 'marker-rim', r: r }, g);
-    el('circle', { 'class': 'marker-face', r: r - 3.5, fill: 'url(#' + kind + '-fill)' }, g);
-    el('circle', { 'class': 'marker-edge', r: r - 3.5 }, g);
-    return g;
+  // ---- Green target circle and red marble (separate layer from the track).
+  // Both are plain circles: cream rim, coloured face, thin inner edge.
+  function plainCircle(parent, r, fill) {
+    el('circle', { 'class': 'piece-rim', r: r }, parent);
+    el('circle', { 'class': 'piece-face', r: r - 3.5, fill: fill }, parent);
+    el('circle', { 'class': 'piece-edge', r: r - 3.5 }, parent);
   }
-  marker(A.geometry.start, 'start');
-  marker(A.geometry.end, 'end');
 
+  var end = A.geometry.end;
+  var target = el('g', { id: 'target', transform: 'translate(' + end.x + ' ' + end.y + ')' }, piecesSvg);
+  plainCircle(target, CONFIG.pieces.targetRadius, 'url(#green-fill)');
+
+  // The red marble starts on the route's start point and rolls to the green centre.
   var marble = el('g', { id: 'marble' }, piecesSvg);
   var mr = CONFIG.pieces.marbleRadius;
-  el('ellipse', { 'class': 'marble-shadow', cx: 1.2, cy: 2.2, rx: mr, ry: mr * 0.9 }, marble);
-  el('circle', { 'class': 'marble-body', r: mr, fill: 'url(#marble-fill)' }, marble);
-  el('ellipse', { 'class': 'marble-shine', cx: -mr * 0.35, cy: -mr * 0.42, rx: mr * 0.3, ry: mr * 0.2 }, marble);
+  el('ellipse', { 'class': 'marble-shadow', cx: 1.5, cy: 2.5, rx: mr, ry: mr * 0.92 }, marble);
+  plainCircle(marble, mr, 'url(#red-fill)');
 
   // ---- Game state.
   var track = A.Track.fromSvgPath(routePath, 1);
