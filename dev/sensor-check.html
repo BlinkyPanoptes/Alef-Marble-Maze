@@ -6,30 +6,36 @@
 <title>DEV ONLY - sensor check</title>
 <!--
   Development only. Not part of the game package (game/).
-  Shows what the device's tilt sensor reports and how the game's tilt code
-  (game/js/tilt.js, the same file the game uses) turns it into a screen direction.
-  A free-rolling dot (no groove) shows the direction directly.
+  Shows, in plain words, whether the device sends tilt data and which way the
+  game's tilt code (game/js/tilt.js, the same file the game uses) reads it.
+  A dot rolls freely (no groove), so it goes exactly where the tilt points.
 -->
 <style>
-  html, body { margin: 0; height: 100%; background: #222; color: #eee; font: 15px system-ui, sans-serif; touch-action: none; overflow: hidden; }
-  #wrap { display: flex; height: 100%; }
-  #box { flex: 1; position: relative; margin: 10px; border: 2px solid #666; border-radius: 10px; background: #2e2e2e; }
-  #dot { position: absolute; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; background: #e33; left: 50%; top: 50%; }
+  html, body { margin: 0; height: 100%; background: #222; color: #eee; font: 16px system-ui, sans-serif; touch-action: none; overflow: hidden; -webkit-user-select: none; user-select: none; }
+  #wrap { display: flex; flex-direction: column; height: 100%; }
+  #status { padding: 8px 12px; font-size: 20px; font-weight: bold; }
+  #status.ok { background: #1f5f2f; }
+  #status.wait { background: #5f4f1f; }
+  #status.bad { background: #6f2222; }
+  #help { padding: 4px 12px 0; font-size: 15px; color: #ddd; }
+  #main { flex: 1; display: flex; min-height: 0; }
+  #box { flex: 1; position: relative; margin: 8px; border: 2px solid #666; border-radius: 10px; background: #2e2e2e; }
+  #dot { position: absolute; width: 36px; height: 36px; margin: -18px 0 0 -18px; border-radius: 50%; background: #e33; left: 50%; top: 50%; box-shadow: 0 2px 6px #000; }
   #arrow { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
-  #info { width: 230px; padding: 10px; font-family: ui-monospace, monospace; font-size: 14px; line-height: 1.45; }
-  #dir { font: bold 26px system-ui, sans-serif; color: #7fd; margin: 6px 0; }
-  #hint { color: #aaa; font-family: system-ui, sans-serif; }
+  #dir { position: absolute; left: 0; right: 0; top: 8px; text-align: center; font-size: 34px; font-weight: bold; color: #7fd; pointer-events: none; }
+  #vals { width: 170px; padding: 8px; font: 12px/1.4 ui-monospace, monospace; color: #bbb; overflow: hidden; }
 </style>
 </head>
 <body>
 <div id="wrap">
-  <div id="box">
-    <svg id="arrow"><line id="ln" stroke="#7fd" stroke-width="5" stroke-linecap="round"/></svg>
-    <div id="dot"></div>
-  </div>
-  <div id="info">
-    <div id="hint">Hold the phone in landscape as you would to play, then tap the grey box.</div>
-    <div id="dir">-</div>
+  <div id="status" class="wait">Starting...</div>
+  <div id="help"></div>
+  <div id="main">
+    <div id="box">
+      <svg id="arrow"><line id="ln" stroke="#7fd" stroke-width="6" stroke-linecap="round"/></svg>
+      <div id="dir"></div>
+      <div id="dot"></div>
+    </div>
     <div id="vals"></div>
   </div>
 </div>
@@ -39,56 +45,87 @@
   'use strict';
   var T = window.AlefMaze.tilt;
   var input = new T.TiltInput(window);
-  var last = {};
-  window.addEventListener('deviceorientation', function (e) { last = e; });
+  var events = 0, withData = 0, last = {}, permission = 'not asked';
+  var t0 = performance.now();
 
-  var box = document.getElementById('box'), dot = document.getElementById('dot');
-  var ln = document.getElementById('ln');
-  var started = false, x = 0.5, y = 0.5, vx = 0, vy = 0;
-
-  box.addEventListener('click', function () {
-    input.start().then(function (r) {
-      started = r === 'granted';
-      document.getElementById('hint').textContent = 'Permission: ' + r + '. Neutral pose set. Tap again to reset it.';
-      x = y = 0.5; vx = vy = 0;
-    });
+  window.addEventListener('deviceorientation', function (e) {
+    events++;
+    if (e.beta != null && e.gamma != null) withData++;
+    last = e;
   });
 
-  function name(vx, vy) {
-    var m = Math.hypot(vx, vy);
-    if (m < 0.04) return 'LEVEL';
-    var a = Math.atan2(vy, vx) * 180 / Math.PI; // 0 = right, 90 = down
-    var names = ['RIGHT', 'DOWN-RIGHT', 'DOWN', 'DOWN-LEFT', 'LEFT', 'UP-LEFT', 'UP', 'UP-RIGHT'];
-    return names[((Math.round(a / 45) % 8) + 8) % 8];
+  // Android sends tilt data without asking, so start listening at once.
+  // (iOS sends nothing until the tap below grants permission.)
+  input._listen();
+
+  var statusEl = document.getElementById('status'), helpEl = document.getElementById('help');
+  var dot = document.getElementById('dot'), ln = document.getElementById('ln'), box = document.getElementById('box');
+  var x = 0.5, y = 0.5, vx = 0, vy = 0;
+
+  // A tap asks for permission where the browser needs it (iPhone/iPad)
+  // and makes the current way of holding the phone count as "level".
+  document.body.addEventListener('click', function () {
+    var DOE = window.DeviceOrientationEvent;
+    if (DOE && typeof DOE.requestPermission === 'function') {
+      Promise.resolve(DOE.requestPermission()).then(function (r) { permission = r; }, function (err) { permission = 'error: ' + err; });
+    }
+    input._listen(); // next reading becomes the new level
+    x = y = 0.5; vx = vy = 0;
+  });
+
+  function setStatus(cls, text, help) {
+    statusEl.className = cls; statusEl.textContent = text; helpEl.innerHTML = help;
+  }
+
+  function dirName(tx, ty) {
+    if (Math.hypot(tx, ty) < 0.05) return 'LEVEL';
+    var a = Math.atan2(ty, tx) * 180 / Math.PI; // 0 = right, 90 = down
+    return ['RIGHT', 'DOWN-RIGHT', 'DOWN', 'DOWN-LEFT', 'LEFT', 'UP-LEFT', 'UP', 'UP-RIGHT'][((Math.round(a / 45) % 8) + 8) % 8];
   }
 
   var prev = performance.now();
   function frame(now) {
     var dt = Math.min(0.05, (now - prev) / 1000); prev = now;
-    var t = input.hasReading ? input.raw : { x: 0, y: 0 };
+    var secs = (now - t0) / 1000;
 
-    // free 2D roll: no groove, so the dot goes exactly where the tilt points
-    if (started) {
-      vx = (vx + t.x * 2.5 * dt) * Math.exp(-1.5 * dt);
-      vy = (vy + t.y * 2.5 * dt) * Math.exp(-1.5 * dt);
-      x = Math.min(1, Math.max(0, x + vx * dt)); y = Math.min(1, Math.max(0, y + vy * dt));
-      if (x === 0 || x === 1) vx = 0; if (y === 0 || y === 1) vy = 0;
+    if (withData > 0) {
+      setStatus('ok', 'Sensor working',
+        'Hold the phone sideways as if playing and tap the screen once (that sets "level"). ' +
+        'Then tilt it: tip the <b>left edge down</b>, then the <b>right edge down</b>, then the <b>top edge away from you</b>, then <b>toward you</b>. ' +
+        'Watch the red dot and the big word.');
+    } else if (events > 0) {
+      setStatus('bad', 'This browser sends no tilt data',
+        'Open the link in the Chrome app itself, not inside WhatsApp, Gmail or another app.');
+    } else if (secs > 2) {
+      setStatus('bad', 'No tilt data yet',
+        'Tap the screen once. If it stays red: open the link in the <b>Chrome</b> app (not inside WhatsApp or another app). ' +
+        'In Chrome: ⋮ menu → Settings → Site settings → Motion sensors → make sure it is allowed.');
+    } else {
+      setStatus('wait', 'Waiting for the tilt sensor...', '');
     }
+
+    var t = input.hasReading ? input.raw : { x: 0, y: 0 };
+    vx = (vx + t.x * 4 * dt) * Math.exp(-1.2 * dt);
+    vy = (vy + t.y * 4 * dt) * Math.exp(-1.2 * dt);
+    x = Math.min(1, Math.max(0, x + vx * dt)); y = Math.min(1, Math.max(0, y + vy * dt));
+    if (x === 0 || x === 1) vx = 0;
+    if (y === 0 || y === 1) vy = 0;
     dot.style.left = (x * 100) + '%'; dot.style.top = (y * 100) + '%';
 
-    var r = box.getBoundingClientRect(), cx = r.width / 2, cy = r.height / 2, k = Math.min(cx, cy) * 1.6;
+    var r = box.getBoundingClientRect(), cx = r.width / 2, cy = r.height / 2, k = Math.min(cx, cy) * 1.8;
     ln.setAttribute('x1', cx); ln.setAttribute('y1', cy);
     ln.setAttribute('x2', cx + t.x * k); ln.setAttribute('y2', cy + t.y * k);
+    document.getElementById('dir').textContent = withData ? dirName(t.x, t.y) : '';
 
-    document.getElementById('dir').textContent = name(t.x, t.y);
     var so = screen.orientation || {};
     document.getElementById('vals').innerHTML =
-      'beta&nbsp;&nbsp;' + fmt(last.beta) + '<br>gamma&nbsp;' + fmt(last.gamma) + '<br>alpha&nbsp;' + fmt(last.alpha) +
-      '<br><br>window.orientation ' + window.orientation +
-      '<br>screen angle ' + so.angle + '<br>screen type ' + so.type +
+      'readings ' + withData + ' / ' + events +
+      '<br>beta ' + fmt(last.beta) + '<br>gamma ' + fmt(last.gamma) +
+      '<br>win.orient ' + window.orientation + '<br>scr.angle ' + so.angle + '<br>' + (so.type || '') +
       '<br>angle used ' + T.screenAngle(window) +
-      '<br><br>tilt x ' + t.x.toFixed(2) + '<br>tilt y ' + t.y.toFixed(2) +
-      '<br><br>' + navigator.userAgent.replace(/\) /g, ')<br>');
+      '<br>tilt x ' + t.x.toFixed(2) + '<br>tilt y ' + t.y.toFixed(2) +
+      '<br>permission ' + permission +
+      '<br>' + innerWidth + 'x' + innerHeight;
     requestAnimationFrame(frame);
   }
   function fmt(v) { return v == null ? '-' : (+v).toFixed(1); }
