@@ -1,0 +1,31 @@
+# Changelog
+
+## 2026-12-10: Plain markers, one tuning file
+
+Requested in the review of the first implementation. Movement mechanics unchanged.
+
+- Removed the checkered flag from the green circle. Both markers are now plain circles. Sizes unchanged
+  (21 px radius).
+- Moved every tunable value into `game/js/config.js`: physics, tilt smoothing, loop timing and piece sizes. The
+  values are the same, so the iPad tuning only touches this one file. `physics.js` no longer holds its own
+  defaults. The unit tests read `config.js`.
+- Kept as they are, by decision: audio button upper-left, X upper-right, blue glass marble, groove width, Alef
+  proportions.
+
+## 2026-12-10: First implementation of the core mechanics
+
+Built from the requirements approved in chat on 2026-12-10, which confirmed the centre-line SVG path approach.
+
+- Added `game/` (the Storyline Web Object): wooden panel, engraved Alef groove, red and green circles, marble, X
+  button and audio toggle.
+- Traced the Alef route from `Alef Marble Maze.jpeg` with `tools/trace_centerline.py` and
+  `tools/build_geometry.py`. The route is one open SVG path from the red centre to the green centre, fitted
+  between the panel's bands at 0.77 of the reference size.
+- Marble motion along the route, driven by tilt (`physics.js`). It can move forwards and backwards, has friction,
+  damping, a speed cap and a speed loss at corners, cannot take a shortcut, and stops on green.
+- iPad tilt input (`tilt.js`): permission requested on the start tap, neutral pose set by the start tap,
+  landscape and portrait mapping, smoothing.
+- The red start circle has no arrow (requirement change). Both circles are enlarged (21 px radius, previously
+  about 15 px at this scale).
+- X button: visual only, Storyline behaviour pending. Audio button: switches between the two images only.
+- Added the dev-only tilt simulator (`dev/tilt-simulator.html`) and unit tests (`dev/tests/run-tests.js`).

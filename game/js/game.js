@@ -1,0 +1,133 @@
+/* Alef Marble Maze: wiring, rendering and the frame loop. */
+(function () {
+  'use strict';
+
+  var A = window.AlefMaze;
+  var SVG_NS = 'http://www.w3.org/2000/svg';
+  var STAGE_W = 720, STAGE_H = 540;
+
+  var CONFIG = A.config; // every tunable value lives in js/config.js
+
+  var stage = document.getElementById('stage');
+  var trackSvg = document.getElementById('track');
+  var piecesSvg = document.getElementById('pieces');
+  var btnAudio = document.getElementById('btn-audio');
+  var btnClose = document.getElementById('btn-close');
+
+  // ---- Scaling: keep the 720x540 board at 4:3, as large as the frame allows.
+  function fit() {
+    var s = Math.min(window.innerWidth / STAGE_W, window.innerHeight / STAGE_H);
+    stage.style.width = (STAGE_W * s) + 'px';
+    stage.style.height = (STAGE_H * s) + 'px';
+  }
+  window.addEventListener('resize', fit);
+  window.addEventListener('orientationchange', fit);
+  fit();
+
+  function el(name, attrs, parent) {
+    var node = document.createElementNS(SVG_NS, name);
+    for (var k in attrs) node.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(node);
+    return node;
+  }
+
+  // ---- Engraved groove: every layer uses the one route path.
+  var groove = trackSvg.querySelector('#groove');
+  var routePath = null;
+  var LAYERS = [                     // [class, offset] - offsets fake the carved bevel
+    ['g-highlight', '0.8 1.4'],
+    ['g-rim', null],
+    ['g-wall', null],
+    ['g-floor', '0.4 1'],
+    ['g-dots', null]
+  ];
+  LAYERS.forEach(function (layer) {
+    var attrs = { d: A.geometry.pathD, 'class': layer[0] };
+    if (layer[1]) attrs.transform = 'translate(' + layer[1] + ')';
+    var p = el('path', attrs, groove);
+    if (layer[0] === 'g-rim') routePath = p; // untransformed layer: used for the physics
+  });
+
+  // ---- Markers and marble (separate layer from the track).
+  function marker(c, kind) {
+    var g = el('g', { 'class': 'marker marker-' + kind, transform: 'translate(' + c.x + ' ' + c.y + ')' }, piecesSvg);
+    var r = CONFIG.pieces.markerRadius;
+    // Plain circles: cream rim, coloured face, thin inner edge.
+    el('circle', { 'class': 'marker-rim', r: r }, g);
+    el('circle', { 'class': 'marker-face', r: r - 3.5, fill: 'url(#' + kind + '-fill)' }, g);
+    el('circle', { 'class': 'marker-edge', r: r - 3.5 }, g);
+    return g;
+  }
+  marker(A.geometry.start, 'start');
+  marker(A.geometry.end, 'end');
+
+  var marble = el('g', { id: 'marble' }, piecesSvg);
+  var mr = CONFIG.pieces.marbleRadius;
+  el('ellipse', { 'class': 'marble-shadow', cx: 1.2, cy: 2.2, rx: mr, ry: mr * 0.9 }, marble);
+  el('circle', { 'class': 'marble-body', r: mr, fill: 'url(#marble-fill)' }, marble);
+  el('ellipse', { 'class': 'marble-shine', cx: -mr * 0.35, cy: -mr * 0.42, rx: mr * 0.3, ry: mr * 0.2 }, marble);
+
+  // ---- Game state.
+  var track = A.Track.fromSvgPath(routePath, 1);
+  var state = A.physics.createState();
+  var tilt = new A.tilt.TiltInput(window);
+  var smoothed = { x: 0, y: 0 };
+  var sensorState = 'idle'; // idle | pending | granted | denied | unsupported
+
+  function drawMarble() {
+    var p = track.sample(state.s);
+    marble.setAttribute('transform', 'translate(' + p.x.toFixed(2) + ' ' + p.y.toFixed(2) + ')');
+  }
+  drawMarble();
+
+  // ---- Start: a tap anywhere on the board turns the sensors on, and the
+  // pose at that moment becomes neutral. Later taps do nothing unless the
+  // sensors could not be started (then the next tap tries again).
+  stage.addEventListener('click', function () {
+    if (sensorState === 'pending' || sensorState === 'granted') return;
+    sensorState = 'pending';
+    tilt.start().then(function (result) { sensorState = result; });
+  });
+
+  // ---- Buttons. They must not count as the start tap.
+  var audioOn = true;
+  btnAudio.addEventListener('click', function (e) {
+    e.stopPropagation();
+    audioOn = !audioOn;
+    btnAudio.setAttribute('aria-pressed', String(audioOn));
+    btnAudio.querySelector('img').src = audioOn ? 'assets/btn-audio-on.png' : 'assets/btn-audio-off.png';
+    // Audio behaviour is not defined yet: this only switches the button state.
+  });
+
+  btnClose.addEventListener('click', function (e) {
+    e.stopPropagation();
+    // PENDING: Storyline exit behaviour has not been confirmed.
+  });
+
+  // ---- Frame loop: fixed physics steps, independent of display refresh rate.
+  var last = null, acc = 0;
+  function frame(now) {
+    var dt = last === null ? 0 : Math.min((now - last) / 1000, CONFIG.loop.maxFrameTime);
+    last = now;
+
+    if (tilt.hasReading) {
+      var k = 1 - Math.exp(-dt / CONFIG.tilt.smoothing);
+      smoothed.x += (tilt.raw.x - smoothed.x) * k;
+      smoothed.y += (tilt.raw.y - smoothed.y) * k;
+    }
+
+    acc += dt;
+    while (acc >= CONFIG.loop.fixedStep) {
+      A.physics.step(state, track, smoothed, CONFIG.loop.fixedStep, CONFIG.physics);
+      acc -= CONFIG.loop.fixedStep;
+    }
+    drawMarble();
+
+    if (state.finished) return; // marble rests on the green centre
+    window.requestAnimationFrame(frame);
+  }
+  window.requestAnimationFrame(frame);
+
+  // Resume cleanly after the page was hidden (no huge catch-up step).
+  document.addEventListener('visibilitychange', function () { last = null; });
+})();

@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>Alef Marble Maze</title>
+  <link rel="stylesheet" href="css/game.css">
+</head>
+<body>
+  <div id="viewport">
+    <div id="stage">
+      <img id="panel" src="assets/panel.png" alt="" draggable="false">
+
+      <!-- The engraved Alef route. Layers are filled in from js/geometry.js. -->
+      <svg id="track" viewBox="0 0 720 540" aria-hidden="true">
+        <g id="groove"></g>
+      </svg>
+
+      <!-- Markers and marble: separate from the board and the track. -->
+      <svg id="pieces" viewBox="0 0 720 540" aria-hidden="true">
+        <defs>
+          <radialGradient id="start-fill" cx="0.4" cy="0.35" r="0.7">
+            <stop offset="0" stop-color="#f26a5c"/>
+            <stop offset="0.55" stop-color="#d8392c"/>
+            <stop offset="1" stop-color="#a11d14"/>
+          </radialGradient>
+          <radialGradient id="end-fill" cx="0.4" cy="0.35" r="0.7">
+            <stop offset="0" stop-color="#5fbf6a"/>
+            <stop offset="0.55" stop-color="#2f9443"/>
+            <stop offset="1" stop-color="#1c6a2c"/>
+          </radialGradient>
+          <radialGradient id="marble-fill" cx="0.36" cy="0.32" r="0.75">
+            <stop offset="0" stop-color="#e8f5ff"/>
+            <stop offset="0.25" stop-color="#7cc0f4"/>
+            <stop offset="0.62" stop-color="#2b7fd1"/>
+            <stop offset="1" stop-color="#123f78"/>
+          </radialGradient>
+          <filter id="soft" x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur stdDeviation="1.2"/>
+          </filter>
+        </defs>
+      </svg>
+
+      <button id="btn-audio" class="ui-btn" type="button" aria-label="Sound" aria-pressed="true">
+        <img src="assets/btn-audio-on.png" alt="" draggable="false">
+      </button>
+      <button id="btn-close" class="ui-btn" type="button" aria-label="Close">
+        <img src="assets/btn-close.png" alt="" draggable="false">
+      </button>
+    </div>
+  </div>
+
+  <!-- Preload the second audio state so the first toggle does not flash. -->
+  <img src="assets/btn-audio-off.png" alt="" hidden>
+
+  <script src="js/config.js"></script>
+  <script src="js/geometry.js"></script>
+  <script src="js/tilt.js"></script>
+  <script src="js/track.js"></script>
+  <script src="js/physics.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>

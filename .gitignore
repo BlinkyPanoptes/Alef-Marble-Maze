@@ -1,0 +1,9 @@
+# Reference and source materials: kept locally, not published.
+/Assets/
+/SCORM Master/
+/SCORM TEMPLATE WITH PREPARATION HELP/
+*.mp4
+*.pdf
+/Alef Marble Maze.jpeg
+/DOCUMENTATION_STANDARD.md
+__pycache__/

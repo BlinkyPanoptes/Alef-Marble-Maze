@@ -1,0 +1,59 @@
+/* Alef Marble Maze: all tunable values in one place.
+ *
+ * These are starting values chosen on desktop with simulated tilt. They have
+ * NOT been tuned on an iPad yet: adjust them after testing on the device.
+ * Changing them never changes the route's shape or where the marble can go.
+ *
+ * Tilt below is measured as sin(angle away from the neutral pose):
+ *   5 deg = 0.087, 10 deg = 0.174, 15 deg = 0.259, 20 deg = 0.342, 30 deg = 0.5
+ */
+(function (root) {
+  'use strict';
+
+  var config = {
+    physics: {
+      // Acceleration along the groove at 90 degrees of tilt (px/s^2).
+      // Main sensitivity control: higher = faster response to the same tilt.
+      // At 15 degrees the marble accelerates at gravity * 0.259.
+      gravity: 1500,
+
+      // Tilt ignored around the neutral pose (sin of angle, 0.035 = about 2 degrees).
+      // Higher = steadier when the iPad is held still, but less responsive.
+      deadzone: 0.035,
+
+      // Constant slow-down while rolling (px/s^2). Also holds the marble still on
+      // tilts smaller than rollingResistance / gravity (here about 2 degrees
+      // on top of the dead zone).
+      rollingResistance: 45,
+
+      // Speed-proportional drag (1/s). Higher = the marble coasts less.
+      damping: 0.6,
+
+      // Speed limit (px/s). The whole route is about 1850 px long.
+      maxSpeed: 380,
+
+      // Speed lost on bends: speed kept after turning by an angle (radians) is
+      // e^(-cornerLoss * angle). 0.25 keeps 46% through a 180 degree turn.
+      cornerLoss: 0.25
+    },
+
+    tilt: {
+      // Sensor low-pass time constant (s). Higher = smoother but laggier.
+      smoothing: 0.06
+    },
+
+    loop: {
+      fixedStep: 1 / 120,  // physics step (s); movement does not depend on frame rate
+      maxFrameTime: 0.1    // longer frames (tab switch, hiccup) are cut short (s)
+    },
+
+    pieces: {
+      // Visual sizes (game px, on the 720 x 540 board). Visual only.
+      markerRadius: 21,    // red and green circles, rim included
+      marbleRadius: 8.5
+    }
+  };
+
+  if (typeof module !== 'undefined' && module.exports) module.exports = config;
+  else (root.AlefMaze = root.AlefMaze || {}).config = config;
+})(this);

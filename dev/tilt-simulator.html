@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>DEV ONLY - Alef Marble Maze tilt simulator</title>
+<!--
+  Development and testing only. Not part of the game package (game/).
+  Loads the real game in an iframe, the way a Storyline Web Object does, and
+  feeds it synthetic `deviceorientation` events, so the game's own sensor code
+  path is exercised. Needs the folder served over http (same origin), e.g.:
+    python -m http.server 8000      (run in the project folder)
+    then open http://localhost:8000/dev/tilt-simulator.html
+-->
+<style>
+  body { font: 14px system-ui, sans-serif; margin: 16px; background: #2b2b2b; color: #eee; display: flex; gap: 20px; flex-wrap: wrap; }
+  iframe { border: 1px dashed #888; background: #444; display: block; }
+  .panel { width: 260px; }
+  #pad { width: 220px; height: 220px; border-radius: 12px; background: #3d3d3d; position: relative; touch-action: none; cursor: crosshair; }
+  #pad::before, #pad::after { content: ""; position: absolute; background: #555; }
+  #pad::before { left: 50%; top: 0; bottom: 0; width: 1px; }
+  #pad::after { top: 50%; left: 0; right: 0; height: 1px; }
+  #knob { position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: #4aa3ff; left: 50%; top: 50%; pointer-events: none; }
+  label { display: block; margin: 10px 0 4px; }
+  code { color: #9fd; }
+  .row { display: flex; gap: 8px; align-items: center; }
+  button { font: inherit; }
+</style>
+</head>
+<body>
+  <div>
+    <div class="row">
+      <label>Frame size
+        <select id="size">
+          <option value="720x540" selected>720 x 540 (native)</option>
+          <option value="1024x768">1024 x 768</option>
+          <option value="480x360">480 x 360</option>
+          <option value="800x500">800 x 500 (letterbox)</option>
+          <option value="600x600">600 x 600 (letterbox)</option>
+        </select>
+      </label>
+      <button id="reload">Reload game</button>
+    </div>
+    <iframe id="game" src="../game/index.html" width="720" height="540"></iframe>
+  </div>
+
+  <div class="panel">
+    <strong>Tilt (drag, or arrow keys / WASD)</strong>
+    <div id="pad"><div id="knob"></div></div>
+    <label>Max tilt: <span id="maxv">25</span>&deg;
+      <input id="max" type="range" min="5" max="60" value="25">
+    </label>
+    <label>Neutral pose (how the device is held at the start tap)
+      <select id="hold">
+        <option value="0">Flat on a table</option>
+        <option value="35" selected>Tilted 35&deg; toward the player</option>
+        <option value="60">Tilted 60&deg; toward the player</option>
+      </select>
+    </label>
+    <p><label><input id="release" type="checkbox" checked> Return to neutral when released</label></p>
+    <p>beta <code id="beta">0</code>, gamma <code id="gamma">0</code></p>
+    <p style="color:#aaa">Click the board in the game once to start (as the student taps). The pose at that moment is neutral.</p>
+  </div>
+
+<script>
+(function () {
+  'use strict';
+  var frame = document.getElementById('game');
+  var pad = document.getElementById('pad'), knob = document.getElementById('knob');
+  var maxIn = document.getElementById('max'), holdIn = document.getElementById('hold');
+  var release = document.getElementById('release');
+  var tx = 0, ty = 0;          // -1..1, screen right / screen down
+  var keys = {};
+
+  function setKnob() {
+    knob.style.left = (50 + tx * 50) + '%';
+    knob.style.top = (50 + ty * 50) + '%';
+  }
+  function fromPointer(e) {
+    var r = pad.getBoundingClientRect();
+    tx = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width) * 2 - 1));
+    ty = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height) * 2 - 1));
+    setKnob();
+  }
+  var dragging = false;
+  pad.addEventListener('pointerdown', function (e) { dragging = true; pad.setPointerCapture(e.pointerId); fromPointer(e); });
+  pad.addEventListener('pointermove', function (e) { if (dragging) fromPointer(e); });
+  pad.addEventListener('pointerup', function () { dragging = false; if (release.checked) { tx = ty = 0; setKnob(); } });
+
+  window.addEventListener('keydown', function (e) { keys[e.key.toLowerCase()] = true; });
+  window.addEventListener('keyup', function (e) { keys[e.key.toLowerCase()] = false; });
+  maxIn.addEventListener('input', function () { document.getElementById('maxv').textContent = maxIn.value; });
+
+  document.getElementById('size').addEventListener('change', function (e) {
+    var wh = e.target.value.split('x');
+    frame.width = wh[0]; frame.height = wh[1];
+  });
+  document.getElementById('reload').addEventListener('click', function () { frame.contentWindow.location.reload(); });
+
+  // Desktop screens report orientation angle 0, so the game maps device axes
+  // straight to the screen: gamma tilts toward screen right, beta toward screen down.
+  function tick() {
+    var kx = (keys.arrowright || keys.d ? 1 : 0) - (keys.arrowleft || keys.a ? 1 : 0);
+    var ky = (keys.arrowdown || keys.s ? 1 : 0) - (keys.arrowup || keys.w ? 1 : 0);
+    if (kx || ky) { tx = kx; ty = ky; setKnob(); }
+    else if (!dragging && release.checked && (keys._was)) { tx = ty = 0; setKnob(); }
+    keys._was = !!(kx || ky);
+
+    var max = +maxIn.value, hold = +holdIn.value;
+    var beta = hold + ty * max, gamma = tx * max;
+    document.getElementById('beta').textContent = beta.toFixed(1);
+    document.getElementById('gamma').textContent = gamma.toFixed(1);
+
+    var w = frame.contentWindow;
+    if (w && w.DeviceOrientationEvent) {
+      try {
+        w.dispatchEvent(new w.DeviceOrientationEvent('deviceorientation', {
+          alpha: 0, beta: beta, gamma: gamma, absolute: false
+        }));
+      } catch (err) { /* frame still loading */ }
+    }
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

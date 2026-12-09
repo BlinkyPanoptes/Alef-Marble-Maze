@@ -1,0 +1,198 @@
+# Alef Marble Maze
+
+The player tilts an iPad to roll a marble along a groove shaped like the outline of the Hebrew letter Alef (א),
+from the red circle to the green circle. This is an HTML/CSS/JS game for a Storyline 360 Web Object, with a
+720 × 540 board (4:3, landscape).
+
+> Note: `DOCUMENTATION_STANDARD.md` refers to a 14-section `README_TEMPLATE.md`, but that template is not in
+> this folder. This README follows the standard's rules, but its sections are not yet aligned to the template.
+
+## 1. Requirements status
+
+Status words follow the standard: **Implemented**, **Not verified**, **Not built**, **Open**.
+
+| Requirement (approved in chat, 2026-12-10) | Status |
+|---|---|
+| Wooden panel asset as the background, not modified | Implemented |
+| Alef route traced from the reference, one open SVG path, used for both drawing and movement | Implemented |
+| Alef fits between the panel's upper and lower bands, proportions kept | Implemented |
+| Engraved-groove look | Implemented |
+| Red and green circles: plain (no arrow, no flag), enlarged to 21 px radius, no overlap | Implemented |
+| Marble starts at the red centre and finishes at the green centre | Implemented |
+| Markers and marble drawn in code, separate from the board and the track | Implemented |
+| Tilt moves the marble forwards and backwards along the route; corners need a change of tilt | Implemented (desktop simulator only), Not verified on iPad |
+| Friction, damping and a speed limit | Implemented |
+| All movement values adjustable in one file (`js/config.js`) for tuning on the iPad | Implemented, values not yet tuned on a device |
+| No shortcut between red and green | Implemented |
+| Marble stops on reaching green; nothing else happens | Implemented |
+| Tap anywhere on the board starts the sensors and sets the neutral pose | Implemented, Not verified on iPad |
+| Motion permission (iOS 13+) | Implemented, Not verified on iPad |
+| Landscape direction mapping (both landscape orientations) | Implemented (unit-tested maths), Not verified on iPad |
+| Sensor smoothing, frame-rate-independent movement | Implemented |
+| Scales to the frame at 4:3 without distortion | Implemented |
+| X button in the upper-right corner | Implemented (visual only) |
+| X button Storyline exit behaviour | **Open**: waiting for the exit behaviour to be confirmed |
+| Audio button toggles between the on and off images | Implemented |
+| What the audio button controls | **Open**: decided later; no sound exists |
+| Storyline variable on completion | Not built (not wanted at this stage) |
+
+## 2. Running it
+
+The game is the `game/` folder. `game/index.html` is the entry point.
+
+- **Storyline:** insert `game/index.html` as a Web Object (Insert → Web Object → the `game` folder).
+- **Desktop preview:** serve the project folder over http and open the game:
+  ```
+  python -m http.server 8000
+  http://localhost:8000/game/index.html
+  ```
+  A desktop has no tilt sensor, so the marble will not move. Use the simulator below.
+- **Device testing (iPad or Android):** phones and tablets only give motion data to pages served over **HTTPS**.
+  This repository is published with GitHub Pages for testing:
+  - Game: https://blinkypanoptes.github.io/Alef-Marble-Maze/game/
+  - Simulator (desktop): https://blinkypanoptes.github.io/Alef-Marble-Maze/dev/tilt-simulator.html
+
+  A push to `main` updates the site within a minute or two. GitHub Pages lets browsers cache files for up to 10
+  minutes, so a phone may show the old version until then. Clearing the browser's data for the site, or a
+  private tab, avoids the wait. The site is public. The Storyline Web Object is still the `game/` folder.
+
+## 3. Files
+
+```
+game/                      ← the Web Object. Only this folder ships.
+  index.html               page structure: panel, track SVG, pieces SVG, two buttons
+  js/config.js             ALL tunable values: movement sensitivity, friction, speed limit, smoothing, sizes
+  css/game.css             layout (percentages of 720×540), groove, marker, marble and button styles
+  js/geometry.js           GENERATED Alef route (SVG path data) and the red and green centres
+  js/tilt.js               sensor permission, neutral-pose calibration, orientation mapping
+  js/track.js              arc-length lookup table built from the route's SVG path
+  js/physics.js            marble motion along the route
+  js/game.js               wiring: builds the groove and pieces, start tap, buttons, frame loop, scaling
+  assets/                  panel.png (unchanged copy), btn-close.png, btn-audio-on.png, btn-audio-off.png
+dev/                       development only, never shipped
+  tilt-simulator.html      desktop tilt simulator (loads the game in an iframe)
+  tests/run-tests.js       unit tests: node dev/tests/run-tests.js
+tools/                     how geometry.js was produced (Python 3 with numpy, scipy, Pillow)
+  trace_centerline.py      finds the groove centre line in "Alef Marble Maze.jpeg"
+  build_geometry.py        smooths it, fits it between the bands, writes game/js/geometry.js
+Assets/                    original source assets (not used directly by the game)
+```
+
+The button images in `game/assets/` are the original assets with the transparent margin cropped and scaled down
+to 160 px. The two audio images share one crop box, so the button does not shift when it toggles.
+
+## 4. How it works
+
+### Route geometry
+- `tools/trace_centerline.py` separates the groove's pixels from the wood by colour and finds the red and green
+  circles. It thins the groove to a 1-pixel skeleton and walks it from the end nearest red to the end nearest
+  green.
+- `tools/build_geometry.py` smooths that walk and adds a short straight run from each circle's centre to the
+  groove end. It simplifies the points and turns them into cubic Bézier curves.
+- The builder scales the route uniformly, which keeps its proportions. It picks the largest scale that keeps the
+  route, the groove width and the enlarged circles at least 8 px inside the panel's light area. The band edges
+  were measured from the panel image. Result: scale 0.77 of the reference, centred horizontally.
+- The tool also writes an overlay of the traced line on the reference, to check alignment.
+- To change the shape, re-run the tools. Do not edit `geometry.js` by hand.
+  ```
+  python -I tools/trace_centerline.py "Alef Marble Maze.jpeg" <workdir>
+  python -I tools/build_geometry.py <workdir> "Alef Marble Maze.jpeg" game/js/geometry.js
+  ```
+
+### Groove drawing and movement use the same path
+`game.js` draws the groove as five layers of the same path: highlight, rim, wall, floor and dotted centre. It
+builds the movement table (`track.js`) from the rim layer's own `<path>` element. What is drawn and where the
+marble can go cannot drift apart.
+
+### Marble movement (`physics.js`)
+- The marble's only position is `s`, its distance along the route. `s = 0` is the red centre and `s = length` is
+  the green centre. It cannot leave the route, and it cannot cross the gap between red and green, because that
+  gap is not part of the route.
+- Acceleration = `gravity × (tilt · route direction at s)`. Tilting across the groove does nothing. At a sharp
+  corner the marble settles in the corner until the tilt changes, as it would in a real groove.
+- Rolling resistance (which also holds the marble still on tiny tilts), damping, a speed cap, and a small speed
+  loss for each radian the route turns.
+- The red end is closed: the marble stops there. When the marble reaches the green end, `finished` is set, the
+  marble stays on the green centre and the frame loop stops.
+- Physics runs in fixed 1/120 s steps with a frame-time accumulator, so behaviour does not depend on the display
+  refresh rate.
+
+### Tilt (`tilt.js`)
+- Reads `deviceorientation` (`beta`, `gamma`) and turns it into a gravity direction in the device frame. A vector
+  avoids the angle jumps of raw Euler angles when the iPad is held upright.
+- **Neutral pose:** the first reading after the start tap is stored. Every later reading is measured relative to
+  that pose, so a child holding the iPad tilted toward them starts at "level".
+- **Orientation:** the device-frame vector is rotated into screen axes using `window.orientation` (iOS) or
+  `screen.orientation.angle`. That covers both landscape orientations and portrait.
+- **Smoothing:** `game.js` applies a low-pass filter (time constant 0.06 s). `physics.js` applies a small
+  dead zone (about 2°).
+
+### Start tap and permission
+Tapping anywhere on the board calls `DeviceOrientationEvent.requestPermission()` inside the tap, as iOS 13+
+requires. Once it is granted, the game listens to the sensor. Later taps do nothing. If permission was refused,
+the next tap asks again. iOS may keep answering "denied" until Safari is restarted or the setting is changed.
+There is no on-screen message, because the spec allows no text or overlays.
+
+### Tuning (`game/js/config.js`)
+Every adjustable value is in `game/js/config.js`, with a comment on what each one does. These are starting values
+chosen on desktop with simulated tilt. **They have not been tuned on an iPad.** Edit the file, reload, and test
+again. No other file needs to change.
+
+| Value | Current | Effect |
+|---|---|---|
+| `physics.gravity` | 1500 px/s² | sensitivity: acceleration at 90° of tilt; about 390 px/s² at 15° |
+| `physics.deadzone` | 0.035 | tilt ignored around neutral (about 2°) |
+| `physics.rollingResistance` | 45 px/s² | friction: constant slow-down; also the tilt needed to start rolling (about 2° on top of the dead zone) |
+| `physics.damping` | 0.6 /s | speed-proportional drag: how much the marble coasts |
+| `physics.maxSpeed` | 380 px/s | speed limit |
+| `physics.cornerLoss` | 0.25 /rad | speed kept after a turn = e^(−0.25 × angle) |
+| `tilt.smoothing` | 0.06 s | sensor low-pass: higher is smoother but laggier |
+| `loop.fixedStep` | 1/120 s | physics step; leave as is |
+| `pieces.markerRadius` | 21 px | red and green circles. Visual only; does not change the route |
+| `pieces.marbleRadius` | 8.5 px | visual only |
+
+Suggested order when tuning on the iPad: `gravity` first (does a comfortable tilt feel right?), then `maxSpeed`
+(is it controllable on the long diagonals?), then `rollingResistance` and `deadzone` (does it stay still when it
+should?), then `cornerLoss` (do corners feel natural?).
+
+## 5. Visual decisions
+
+Confirmed on 2026-12-10 for the prototype. Kept as they are until the next visual review:
+- **Markers:** red and green are both plain circles (cream rim, coloured face), 21 px radius. Centres are where
+  the reference has them, 49 px apart, which leaves a 7 px gap.
+- **Audio button:** upper-left of the top band. **X button:** upper-right.
+- **Marble:** blue glass, like the earlier tilt prototype in the WhatsApp video.
+- **Groove width and Alef proportions:** unchanged. The groove is drawn wider than in the mockup (16 px outer)
+  so the 17 px marble looks seated in it. The route shape is unchanged.
+
+## 6. Testing
+
+| Date | Environment | What | Result |
+|---|---|---|---|
+| 2026-12-10 | Node 26, `node dev/tests/run-tests.js` | 22 unit tests: tilt maths (Euler to gravity, neutral re-referencing, both landscape mappings), physics (dead zone, sideways tilt, start stop, speed cap, finish and stay, backwards, U-shaped "shortcut" route, V corner, 60 vs 240 Hz) | 22/22 pass |
+| 2026-12-10 | Chrome desktop, Windows, served from localhost | Board renders, Alef inside the bands, circles enlarged and separate, marble on red centre | Pass |
+| 2026-12-10 | Same | Synthetic sensor events: tilting toward green at the start does not move the marble; tilting along the route moves it; returning to neutral brings it to rest | Pass |
+| 2026-12-10 | Same | Scripted tilt that follows the route at about 12°: full route (1846 px) completed in 13.6 s; marble stops exactly on the green centre and stays when tilted away | Pass |
+| 2026-12-10 | Same | Audio button switches images and `aria-pressed`; X does nothing; neither button starts the game | Pass |
+| 2026-12-10 | Same, 1536 × 791 window | Board scales to 1055 × 791 (4:3), centred, letterboxed | Pass |
+| 2026-12-10 | Same, after the config move and flag removal | 22/22 unit tests; both markers plain; scripted full route still 13.6 s and stops on the green centre (movement unchanged) | Pass |
+
+### Not tested yet (needs a real iPad and Storyline)
+- **Everything with real sensors:** the permission prompt on tap, the direction mapping in both landscape
+  orientations, the neutral pose, and how the tilt feels (speed, corners, dead zone). Desktop tests used
+  synthetic events and cannot prove any of this.
+- **Inside a Storyline 360 Web Object:** whether the permission request works inside its iframe. Same-origin
+  iframes are expected to work; cross-origin ones may be blocked. Also scaling inside the player, and taps
+  reaching the board.
+- **Safari specifics:** that a tap on the board fires `click`, SVG rendering, and performance on older iPads.
+- **Portrait orientation:** the mapping is handled, but the layout is designed only for landscape.
+- **Storyline Preview and Review 360:** not tested.
+
+## 7. Known issues and open questions
+
+- The X button has no exit behaviour yet (**Open**).
+- The audio button only switches state (**Open**).
+- After the start tap the neutral pose cannot be reset without reloading. Re-calibrating on later taps would be a
+  new mechanic, so it was not added.
+- If the start tap's permission is refused, nothing on screen says so, because no text is allowed.
+- The recording `Marble Trace.mp4` has narration that was not transcribed. Nothing was inferred from it.
