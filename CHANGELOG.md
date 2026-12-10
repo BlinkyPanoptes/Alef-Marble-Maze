@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-10: Checkered flag back on the green circle
+
+- Restored the checkered flag on the green circle, as in the reference. Its earlier removal was a mistake. Same
+  flag as the first implementation, scaled to the 21 px circle. The red marble stays plain. Movement unchanged.
+
 ## 2026-12-10: Test overlay for tilt and movement direction
 
 - Added a test overlay (`game/js/debug.js`), shown only when the address ends in `?debug=1`:

@@ -67,9 +67,12 @@ html, body {
   stroke-dasharray: 0 8;
 }
 
-/* ---- Green target and red marble (plain circles) ---- */
+/* ---- Green target (with checkered flag) and red marble ---- */
 .piece-rim  { fill: #f5ddb3; stroke: #c4874a; stroke-width: 1; }
 .piece-edge { fill: none; stroke: rgba(70, 20, 0, 0.35); stroke-width: 1.5; }
+.marker-flag line { stroke: #f4ead8; stroke-width: 1.6; stroke-linecap: round; }
+.flag-light { fill: #f4ead8; }
+.flag-dark  { fill: #1c6a2c; }
 
 .marble-shadow { fill: rgba(70, 30, 0, 0.4); filter: url(#soft); }
 

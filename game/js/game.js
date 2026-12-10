@@ -49,7 +49,8 @@
   });
 
   // ---- Green target circle and red marble (separate layer from the track).
-  // Both are plain circles: cream rim, coloured face, thin inner edge.
+  // Both: cream rim, coloured face, thin inner edge. The green one also carries
+  // the reference's checkered flag.
   function plainCircle(parent, r, fill) {
     el('circle', { 'class': 'piece-rim', r: r }, parent);
     el('circle', { 'class': 'piece-face', r: r - 3.5, fill: fill }, parent);
@@ -59,6 +60,19 @@
   var end = A.geometry.end;
   var target = el('g', { id: 'target', transform: 'translate(' + end.x + ' ' + end.y + ')' }, piecesSvg);
   plainCircle(target, CONFIG.pieces.targetRadius, 'url(#green-fill)');
+  (function checkeredFlag(r) {
+    var k = (r - 3.5) / 15;
+    var f = el('g', { 'class': 'marker-flag', transform: 'scale(' + k + ')' }, target);
+    el('line', { x1: -5.5, y1: 8, x2: -5.5, y2: -8 }, f);
+    for (var row = 0; row < 2; row++) {
+      for (var col = 0; col < 3; col++) {
+        el('rect', {
+          x: -5 + col * 3.6, y: -8 + row * 3.6, width: 3.6, height: 3.6,
+          'class': (row + col) % 2 ? 'flag-dark' : 'flag-light'
+        }, f);
+      }
+    }
+  })(CONFIG.pieces.targetRadius);
 
   // The red marble starts on the route's start point and rolls to the green centre.
   var marble = el('g', { id: 'marble' }, piecesSvg);

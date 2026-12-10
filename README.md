@@ -18,7 +18,7 @@ Status words follow the standard: **Implemented**, **Not verified**, **Not built
 | Alef fits between the panel's upper and lower bands, proportions kept | Implemented |
 | Engraved-groove look | Implemented |
 | The red circle is the marble; there is no separate marble | Implemented |
-| Red marble and green circle: plain (no arrow, no flag), enlarged to 21 px radius, no overlap at the start | Implemented |
+| Red marble plain (no arrow); green circle with the reference's checkered flag; both enlarged to 21 px radius, no overlap at the start | Implemented |
 | Red marble starts at the route's start point and finishes on the green centre | Implemented |
 | Marble and green circle drawn in code, separate from the board and the track | Implemented |
 | Tilt moves the marble forwards and backwards along the route; corners need a change of tilt | Implemented (desktop simulator only), Not verified on iPad |
@@ -174,7 +174,7 @@ Confirmed on 2026-12-10 for the prototype. Kept as they are until the next visua
 - **Red marble:** the red circle in the mockup is the marble (confirmed 2026-12-10). Its arrow was a direction
   hint and has been removed. The marble is a plain red circle with a cream rim and a soft shadow, 21 px radius.
   The earlier blue marble has been removed.
-- **Green circle:** plain, 21 px radius, where the mockup has it. At the start the two circles are 49 px apart
+- **Green circle:** with the reference's checkered flag (restored 2026-12-10), 21 px radius, where the mockup has it. At the start the two circles are 49 px apart
   centre to centre, which leaves a 7 px gap. At the finish the red marble sits exactly on top of the green circle
   and covers it, because they are the same size.
 - **Audio button:** upper-right of the top band, just left of the X (12 px gap). **X button:** upper-right.
