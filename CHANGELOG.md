@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-10: Audio button next to the X
+
+- Moved the audio button from the upper-left to the upper-right of the top band, just left of the X button
+  (12 px gap, same size and height). Nothing else changed.
+
 ## 2026-12-10: Bug check
 
 - Fixed: "level" (set by the start tap) was stored relative to the device body. Turning the iPad round to the

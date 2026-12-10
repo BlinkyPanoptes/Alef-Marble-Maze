@@ -170,7 +170,7 @@ Confirmed on 2026-12-10 for the prototype. Kept as they are until the next visua
 - **Green circle:** plain, 21 px radius, where the mockup has it. At the start the two circles are 49 px apart
   centre to centre, which leaves a 7 px gap. At the finish the red marble sits exactly on top of the green circle
   and covers it, because they are the same size.
-- **Audio button:** upper-left of the top band. **X button:** upper-right.
+- **Audio button:** upper-right of the top band, just left of the X (12 px gap). **X button:** upper-right.
 - **Groove width and Alef proportions:** unchanged. The groove (16 px outer) is narrower than the 42 px marble, so
   the marble rides over the groove rather than inside it. The route shape is unchanged.
 

@@ -96,5 +96,5 @@ html, body {
 .ui-btn:focus { outline: none; }
 .ui-btn:focus-visible { outline: 2px solid #7a3e0d; outline-offset: 2px; border-radius: 22%; }
 
-#btn-audio { left: 6.11%; }        /* 44 / 720 */
+#btn-audio { left: 79.31%; }       /* 571 / 720: just left of the X, 12 px gap */
 #btn-close { left: 87.36%; }       /* 629 / 720 */
