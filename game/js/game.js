@@ -79,6 +79,13 @@
   }
   drawMarble();
 
+  // ---- Test overlay (only with ?debug=1 in the address; see js/debug.js).
+  var debugUpdate = A.debug && A.debug.enabled(window.location.search) ?
+    A.debug.createOverlay(stage, CONFIG) : null;
+  function drawDebug() {
+    if (debugUpdate) debugUpdate({ track: track, state: state, tilt: smoothed, sensorState: sensorState, hasReading: tilt.hasReading });
+  }
+
   // ---- Start: a tap anywhere on the board turns the sensors on, and the
   // pose at that moment becomes neutral. Later taps do nothing unless the
   // sensors could not be started (then the next tap tries again).
@@ -121,6 +128,7 @@
       acc -= CONFIG.loop.fixedStep;
     }
     drawMarble();
+    drawDebug();
 
     if (state.finished) return; // marble rests on the green centre
     window.requestAnimationFrame(frame);

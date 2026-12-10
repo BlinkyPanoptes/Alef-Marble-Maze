@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-10: Test overlay for tilt and movement direction
+
+- Added a test overlay (`game/js/debug.js`), shown only when the address ends in `?debug=1`:
+  - blue arrow on the marble: the tilt, the way the board slopes downhill
+  - yellow arrow: where the marble is actually rolling, longer when faster
+  - dashed white line: the groove's direction at the marble, the only two ways it can roll
+  - box in the bottom band: tilt dot (like a joystick) and the same information in words, with the tilt angle and
+    sensor status
+- Without `?debug=1` the game draws nothing extra. Movement mechanics unchanged.
+
 ## 2026-12-10: Audio button next to the X
 
 - Moved the audio button from the upper-left to the upper-right of the top band, just left of the X button

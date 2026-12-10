@@ -51,8 +51,14 @@ The game is the `game/` folder. `game/index.html` is the entry point.
 - **Device testing (iPad or Android):** phones and tablets only give motion data to pages served over **HTTPS**.
   This repository is published with GitHub Pages for testing:
   - Game: https://blinkypanoptes.github.io/Alef-Marble-Maze/game/
+  - Game with the test overlay: https://blinkypanoptes.github.io/Alef-Marble-Maze/game/?debug=1
   - Simulator (desktop): https://blinkypanoptes.github.io/Alef-Marble-Maze/dev/tilt-simulator.html
   - Sensor check (phone or tablet): https://blinkypanoptes.github.io/Alef-Marble-Maze/dev/sensor-check.html
+
+  **Test overlay (`?debug=1`):** a blue arrow on the marble shows the tilt (which way the board slopes), a yellow
+  arrow shows where the marble is actually rolling (longer = faster), and a dashed white line shows the groove's
+  direction at the marble, the only two ways it can roll. The box in the bottom band repeats this in words, with
+  the tilt angle and the sensor status. Without `?debug=1` none of it is drawn.
 
   A push to `main` updates the site within a minute or two. GitHub Pages lets browsers cache files for up to 10
   minutes, so a phone may show the old version until then. Clearing the browser's data for the site, or a
@@ -70,6 +76,7 @@ game/                      ← the Web Object. Only this folder ships.
   js/track.js              arc-length lookup table built from the route's SVG path
   js/physics.js            marble motion along the route
   js/game.js               wiring: builds the groove and pieces, start tap, buttons, frame loop, scaling
+  js/debug.js              test overlay, drawn only with ?debug=1 in the address
   assets/                  panel.png (unchanged copy), btn-close.png, btn-audio-on.png, btn-audio-off.png
 dev/                       development only, never shipped
   tilt-simulator.html      desktop tilt simulator (loads the game in an iframe)
