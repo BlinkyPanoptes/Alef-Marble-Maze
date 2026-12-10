@@ -213,5 +213,41 @@ test('result does not depend on step size (60 vs 240 Hz within 3%)', () => {
   assert.ok(Math.abs(a.s - b.s) / b.s < 0.03, `${a.s} vs ${b.s}`);
 });
 
+console.log('diagonal-only controls');
+const diagM = config.controls.switchMargin;
+const isDiagonal = (c, m) => { near(Math.abs(c.x), m * Math.SQRT1_2, 1e-9); near(Math.abs(c.y), m * Math.SQRT1_2, 1e-9); };
+test('shipped config uses diagonal-only controls', () => {
+  assert.strictEqual(config.controls.diagonalOnly, true);
+});
+test('every tilt becomes one of the four slanted directions at the same strength', () => {
+  for (let a = 0; a < 360; a += 7) {
+    const t = { x: 0.2 * Math.cos(a * Math.PI / 180), y: 0.2 * Math.sin(a * Math.PI / 180) };
+    isDiagonal(physics.createDiagonalControl(diagM)(t), 0.2);
+  }
+});
+test('each corner tilt gives its own diagonal', () => {
+  const f = physics.createDiagonalControl(diagM);
+  const ul = f({ x: -0.2, y: -0.1 }); assert.ok(ul.x < 0 && ul.y < 0, 'up-left');
+  const ur = f({ x: 0.2, y: -0.1 }); assert.ok(ur.x > 0 && ur.y < 0, 'up-right');
+  const dr = f({ x: 0.2, y: 0.1 }); assert.ok(dr.x > 0 && dr.y > 0, 'down-right');
+  const dl = f({ x: -0.2, y: 0.1 }); assert.ok(dl.x < 0 && dl.y > 0, 'down-left');
+});
+test('a straight sideways tilt does not flicker between upper and lower diagonal', () => {
+  const f = physics.createDiagonalControl(diagM);
+  assert.ok(f({ x: -0.2, y: -0.1 }).y < 0);
+  for (const y of [0.01, -0.02, 0.025, 0, -0.01]) assert.ok(f({ x: -0.2, y }).y < 0, 'stays up-left at y=' + y);
+  assert.ok(f({ x: -0.2, y: diagM + 0.01 }).y > 0, 'switches once clearly past the margin');
+});
+test('no tilt gives no control', () => {
+  const c = physics.createDiagonalControl(diagM)({ x: 0, y: 0 }); near(c.x, 0); near(c.y, 0);
+});
+test('flat and upright strokes still move with diagonal controls (71% of the push)', () => {
+  const flat = run(physics.createState(), straight, physics.createDiagonalControl(diagM)({ x: 0.3, y: 0 }), 0.5);
+  assert.ok(flat.s > 10, 'flat stroke, s=' + flat.s);
+  const upright = polylineTrack([[0, 0], [0, 300]]);
+  const up = run(physics.createState(), upright, physics.createDiagonalControl(diagM)({ x: 0, y: 0.3 }), 0.5);
+  assert.ok(up.s > 10, 'upright stroke, s=' + up.s);
+});
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

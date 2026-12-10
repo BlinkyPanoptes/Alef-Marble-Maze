@@ -37,6 +37,17 @@
       cornerLoss: 0.25
     },
 
+    controls: {
+      // true: the marble responds only to the four slanted tilts (up-left,
+      // up-right, down-left, down-right); every tilt counts as the nearest of
+      // them. false: any tilt direction (the earlier behaviour).
+      diagonalOnly: true,
+
+      // How far (sin of angle, 0.03 = about 2 degrees) a tilt must cross to the
+      // other side before the diagonal switches, e.g. from up-left to down-left.
+      switchMargin: 0.03
+    },
+
     tilt: {
       // Sensor low-pass time constant (s). Higher = smoother but laggier.
       smoothing: 0.06

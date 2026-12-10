@@ -22,6 +22,29 @@
     return { x: tilt.x * k, y: tilt.y * k };
   }
 
+  /* Diagonal-only controls: the tilt counts only as one of the four slanted
+   * directions (up-left, up-right, down-left, down-right), whichever is
+   * nearest, at the full strength of the tilt. Straight left, right, up and
+   * down are not directions of their own. Each axis keeps its last side until
+   * the tilt crosses to the other side by more than `margin` (sin of angle), so
+   * a straight sideways tilt does not flicker between the upper and lower
+   * diagonal. Returns a function: tilt {x, y} -> control {x, y}. */
+  function createDiagonalControl(margin) {
+    var sx = 0, sy = 0;
+    function side(v, current) {
+      if (v > margin) return 1;
+      if (v < -margin) return -1;
+      return current || (v < 0 ? -1 : 1);
+    }
+    return function (tilt) {
+      var m = Math.sqrt(tilt.x * tilt.x + tilt.y * tilt.y);
+      sx = side(tilt.x, sx);
+      sy = side(tilt.y, sy);
+      var k = m * Math.SQRT1_2;
+      return { x: sx * k, y: sy * k };
+    };
+  }
+
   /* Advance one fixed time step. tilt: screen-space downhill vector.
    * p: the physics values from config.js (gravity, deadzone, rollingResistance,
    * damping, maxSpeed, cornerLoss). */
@@ -55,7 +78,7 @@
     return state;
   }
 
-  var api = { createState: createState, applyDeadzone: applyDeadzone, step: step };
+  var api = { createState: createState, applyDeadzone: applyDeadzone, createDiagonalControl: createDiagonalControl, step: step };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else (root.AlefMaze = root.AlefMaze || {}).physics = api;

@@ -2,11 +2,12 @@
  * ?debug=1. It is not part of the game and draws nothing otherwise.
  *
  * On the marble:
- *   blue arrow   - the tilt: the way the board slopes downhill (where you tip it)
+ *   blue arrow   - the control the marble responds to: one of the four slanted
+ *                  directions when config.controls.diagonalOnly is on, else the raw tilt
  *   yellow arrow - where the marble is actually rolling (length = speed)
  *   dashed line  - the groove's direction at the marble: the only two ways it can roll
- * Box in the bottom band: a tilt dot (like a spirit level, read as a joystick) and the same
- * information in words.
+ * Box in the bottom band: a dot for the raw tilt (like a joystick; the faint
+ * slanted lines are the four control directions) and the same information in words.
  */
 (function (root) {
   'use strict';
@@ -75,6 +76,9 @@
     el('circle', { cx: cx, cy: cy, r: R, fill: 'rgba(255,255,255,0.08)', stroke: 'rgba(255,255,255,0.5)', 'stroke-width': 1 }, box);
     el('circle', { cx: cx, cy: cy, r: R * config.physics.deadzone / FULL, fill: 'none', stroke: 'rgba(255,255,255,0.5)', 'stroke-width': 1 }, box);
     el('path', { d: 'M' + (cx - R) + ' ' + cy + 'H' + (cx + R) + 'M' + cx + ' ' + (cy - R) + 'V' + (cy + R), stroke: 'rgba(255,255,255,0.25)', 'stroke-width': 1 }, box);
+    el('path', { d: 'M' + (cx - R * 0.7071) + ' ' + (cy - R * 0.7071) + 'L' + (cx + R * 0.7071) + ' ' + (cy + R * 0.7071) +
+      'M' + (cx - R * 0.7071) + ' ' + (cy + R * 0.7071) + 'L' + (cx + R * 0.7071) + ' ' + (cy - R * 0.7071),
+      stroke: TILT_COLOR, 'stroke-opacity': 0.55, 'stroke-width': 1, 'stroke-dasharray': '2 2' }, box);
     var dot = el('circle', { cx: cx, cy: cy, r: 5, fill: TILT_COLOR, stroke: '#fff', 'stroke-width': 1.5 }, box);
 
     function line(y, color) { return el('text', { x: 94, y: y, fill: color }, box); }
@@ -101,13 +105,15 @@
       groove.setAttribute('x2', (p.x + p.tx * L).toFixed(1));
       groove.setAttribute('y2', (p.y + p.ty * L).toFixed(1));
 
-      tiltArrow.set(level ? '' : arrowD(p.x, p.y, t.x / m, t.y / m, 18 + Math.min(1, m / FULL) * 45));
+      var c = info.control || t;
+      tiltArrow.set(level ? '' : arrowD(p.x, p.y, c.x / m, c.y / m, 18 + Math.min(1, m / FULL) * 45));
 
       var v = info.state.v, speed = Math.abs(v), dir = v >= 0 ? 1 : -1;
       var mx = p.tx * dir, my = p.ty * dir;
       moveArrow.set(speed < 1 ? '' : arrowD(p.x, p.y, mx, my, 18 + Math.min(1, speed / config.physics.maxSpeed) * 45));
 
-      tTilt.textContent = 'Tilt: ' + (level ? 'LEVEL (inside dead zone)' : directionWords(t.x, t.y));
+      tTilt.textContent = level ? 'Control: none (tilt inside dead zone)' :
+        'Control: ' + directionWords(c.x, c.y) + '   (tilt: ' + directionWords(t.x, t.y) + ')';
       tAngle.textContent = 'Angle: ' + deg.toFixed(1) + '°   x ' + t.x.toFixed(2) + '  y ' + t.y.toFixed(2);
       tMove.textContent = info.state.finished ? 'Marble: on green, finished' :
         speed < 1 ? 'Marble: still' :

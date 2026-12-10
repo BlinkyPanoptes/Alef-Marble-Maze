@@ -21,6 +21,7 @@ Status words follow the standard: **Implemented**, **Not verified**, **Not built
 | Red marble plain (no arrow); green circle with the reference's checkered flag; both enlarged to 21 px radius, no overlap at the start | Implemented |
 | Red marble starts at the route's start point and finishes on the green centre | Implemented |
 | Marble and green circle drawn in code, separate from the board and the track | Implemented |
+| Controls: only the four slanted tilts (up-left, up-right, down-left, down-right); no straight left, right, up or down control (confirmed by the PM, 2026-12-10) | Implemented, Not verified on iPad |
 | Tilt moves the marble forwards and backwards along the route; corners need a change of tilt | Implemented (desktop simulator only), Not verified on iPad |
 | Friction, damping and a speed limit | Implemented |
 | All movement values adjustable in one file (`js/config.js`) for tuning on the iPad | Implemented, values not yet tuned on a device |
@@ -55,10 +56,14 @@ The game is the `game/` folder. `game/index.html` is the entry point.
   - Simulator (desktop): https://blinkypanoptes.github.io/Alef-Marble-Maze/dev/tilt-simulator.html
   - Sensor check (phone or tablet): https://blinkypanoptes.github.io/Alef-Marble-Maze/dev/sensor-check.html
 
-  **Test overlay (`?debug=1`):** a blue arrow on the marble shows the tilt (which way the board slopes), a yellow
+  **Test overlay (`?debug=1`):** a blue arrow on the marble shows the control the marble responds to (one of the
+  four slanted directions; the box also names the raw tilt), a yellow
   arrow shows where the marble is actually rolling (longer = faster), and a dashed white line shows the groove's
   direction at the marble, the only two ways it can roll. The box in the bottom band repeats this in words, with
   the tilt angle and the sensor status. Without `?debug=1` none of it is drawn.
+
+  Every js and css link in `game/index.html` carries `?v=N`. Raise N whenever one of those files changes, so a
+  phone never runs new and old files together.
 
   A push to `main` updates the site within a minute or two. GitHub Pages lets browsers cache files for up to 10
   minutes, so a phone may show the old version until then. Clearing the browser's data for the site, or a
@@ -128,6 +133,16 @@ marble can go cannot drift apart.
 - Physics runs in fixed 1/120 s steps with a frame-time accumulator, so behaviour does not depend on the display
   refresh rate.
 
+### Diagonal-only controls (`physics.createDiagonalControl`)
+- Confirmed by the PM on 2026-12-10: the controls are the four slanted tilts (up-left, up-right, down-left,
+  down-right). There is no straight left, right, up or down control.
+- Every tilt counts as the nearest slanted direction, at the tilt's full strength. A straight left tilt therefore
+  becomes up-left or down-left: whichever side it was last on. It switches only once the tilt crosses the
+  other way by more than `controls.switchMargin` (about 2°), so it does not flicker.
+- The marble still rolls only along the groove. On a flat or upright stroke a slanted tilt pushes it with 71% of
+  its strength, so every part of the route can still be travelled (`dev/tests/route-check.js` checks this).
+- `controls.diagonalOnly: false` in `config.js` brings back the earlier any-direction controls.
+
 ### Tilt (`tilt.js`)
 - Reads `deviceorientation` (`beta`, `gamma`) and turns it into a gravity direction in the device frame. A vector
   avoids the angle jumps of raw Euler angles when the iPad is held upright.
@@ -159,6 +174,8 @@ again. No other file needs to change.
 | `physics.damping` | 0.6 /s | speed-proportional drag: how much the marble coasts |
 | `physics.maxSpeed` | 380 px/s | speed limit |
 | `physics.cornerLoss` | 0.25 /rad | speed kept after a turn = e^(−0.25 × angle) |
+| `controls.diagonalOnly` | true | only the four slanted tilts are controls; false = any direction |
+| `controls.switchMargin` | 0.03 | how far (about 2°) a tilt must cross before the diagonal switches sides |
 | `tilt.smoothing` | 0.06 s | sensor low-pass: higher is smoother but laggier |
 | `loop.fixedStep` | 1/120 s | physics step; leave as is |
 | `pieces.marbleRadius` | 21 px | the red marble. Visual only; does not change the route |
@@ -196,6 +213,8 @@ Confirmed on 2026-12-10 for the prototype. Kept as they are until the next visua
 | 2026-12-10 | Node 26, `node dev/tests/run-tests.js` | Physical-pose tests: the device modelled held sideways (both landscape orientations), leaning back 0 to 85 degrees; the sensor values a spec-following browser reports for each pose go through the game's tilt code. All four tilts (left, right, away, toward) read the right way. A deliberately wrong screen orientation makes the test fail, so it can catch a direction bug. | 35/35 pass |
 | 2026-12-10 | Same | Bug found and fixed: turning the iPad to the other landscape orientation mid-game read as an almost full tilt (0.985), so the marble would race off with no way to reset. "Level" is now kept relative to the screen. A test covers it. | Fixed |
 | 2026-12-10 | Node 26, `node dev/tests/route-check.js` | All 10 sharp corners of the real route (62 to 151 degrees): a player who tilts along the stroke and then toward the next stroke gets round every one, at 8, 15 and 25 degrees. Whole route at 15 degrees: 10.5 s. | Pass |
+| 2026-12-10 | Node 26, both test scripts | Diagonal-only controls: 41/41 unit tests (every tilt becomes one of the four slanted directions at the same strength, no flicker on a straight sideways tilt, flat and upright strokes still move). Route check with the same controls: all 10 corners at 8, 15 and 25 degrees; whole route at 15 degrees in 11.1 s. | Pass |
+| 2026-12-10 | Chrome desktop, localhost, `?debug=1` | Synthetic tilts: each corner tilt gives its own control; a straight left tilt after up-right reads as up-left; the marble follows the groove | Pass |
 
 ### Not tested yet (needs a real iPad and Storyline)
 - **Everything with real sensors:** the permission prompt on tap, the direction mapping in both landscape

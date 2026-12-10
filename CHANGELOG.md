@@ -1,5 +1,21 @@
 # Changelog
 
+## 2026-12-10: Diagonal-only controls
+
+Confirmed by the PM: the controls are the four slanted tilts (up-left, up-right, down-left, down-right), with no
+straight left, right, up or down control.
+
+- Every tilt now counts as the nearest slanted direction, at its full strength (`physics.createDiagonalControl`).
+  A straight sideways tilt keeps the upper or lower side it was last on, so it does not flicker. New settings
+  `controls.diagonalOnly` and `controls.switchMargin` in `config.js`.
+- The marble still follows the groove. Every corner can still be rounded, and the whole route takes 11.1 s at 15
+  degrees (was 10.5 s).
+- Test overlay: the blue arrow now shows the slanted control the marble responds to. The box shows
+  "Control: ..." with the raw tilt in brackets, and the tilt dot has the four slanted directions marked.
+- The game page's js and css links now carry a version number (`?v=2`), so a phone never mixes new and old files
+  from its cache.
+- Tests: 6 new unit tests (41 in all); the route check uses the same controls as the game.
+
 ## 2026-12-10: Checkered flag back on the green circle
 
 - Restored the checkered flag on the green circle, as in the reference. Its earlier removal was a mistake. Same

@@ -5,7 +5,9 @@
  * Finds every sharp corner on the route, then simulates a player at each one
  * who follows the letter: tilt along the stroke into the corner, then toward
  * the next stroke. Reports whether the marble gets round, using the game's own
- * physics code and config values, at 15, 8 and 25 degrees of tilt.
+ * physics code and config values, at 15, 8 and 25 degrees of tilt. With
+ * config.controls.diagonalOnly the player's tilt goes through the same
+ * diagonal-only controls as in the game.
  */
 'use strict';
 const path = require('path');
@@ -77,17 +79,21 @@ function dirBetween(s0, s1) {
 /* A player who follows the letter: tilt along the stroke the marble is on
  * until it reaches the corner (3 s), then change the tilt toward the next
  * stroke (4 s). Returns true if the marble gets 15 px past the corner. */
+const DIAG = config.controls.diagonalOnly;
+const newControl = () => DIAG ? physics.createDiagonalControl(config.controls.switchMargin) : (t => t);
 function tryCorner(c, inTilt, outTilt) {
   const st = physics.createState(); st.s = Math.max(0, c.s - 30);
-  for (let t = 0; t < 3; t += DT) physics.step(st, tr, inTilt, DT, P);
+  const ctl = newControl();
+  for (let t = 0; t < 3; t += DT) physics.step(st, tr, ctl(inTilt), DT, P);
   for (let t = 0; t < 4; t += DT) {
-    physics.step(st, tr, outTilt, DT, P);
+    physics.step(st, tr, ctl(outTilt), DT, P);
     if (st.s >= c.s + 15 || st.finished) return true;
   }
   return false;
 }
 const scale = (d, m) => ({ x: d.x * m, y: d.y * m });
 
+console.log(`Controls: ${DIAG ? 'diagonal only (four slanted tilts)' : 'any direction'}`);
 console.log(`Route length ${tr.length.toFixed(0)} px, ${corners.length} sharp corners (over 60 degrees)
 `);
 console.log('  where (x, y)    turn    follow stroke, then turn   same at 8 deg   same at 25 deg');
@@ -106,9 +112,10 @@ for (const c of corners) {
 
 // Whole route with a player who always tilts toward where the route goes next.
 const st = physics.createState(); let t = 0;
+const wholeCtl = newControl();
 while (!st.finished && t < 120) {
   const d = dirBetween(st.s, Math.min(tr.length, st.s + 25));
-  physics.step(st, tr, { x: d.x * TILT, y: d.y * TILT }, DT, P); t += DT;
+  physics.step(st, tr, wholeCtl({ x: d.x * TILT, y: d.y * TILT }), DT, P); t += DT;
 }
 const at = tr.sample(st.s);
 console.log(`\nWhole route, tilting 15 deg toward the next part of the route: ${st.finished ? 'finished in ' + t.toFixed(1) + ' s' : 'did NOT finish; stuck at (' + at.x.toFixed(0) + ', ' + at.y.toFixed(0) + ')'}`);

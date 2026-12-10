@@ -85,6 +85,8 @@
   var state = A.physics.createState();
   var tilt = new A.tilt.TiltInput(window);
   var smoothed = { x: 0, y: 0 };
+  var control = { x: 0, y: 0 }; // what the marble responds to (see config.controls)
+  var toDiagonal = A.physics.createDiagonalControl(CONFIG.controls.switchMargin);
   var sensorState = 'idle'; // idle | pending | granted | denied | unsupported
 
   function drawMarble() {
@@ -97,7 +99,7 @@
   var debugUpdate = A.debug && A.debug.enabled(window.location.search) ?
     A.debug.createOverlay(stage, CONFIG) : null;
   function drawDebug() {
-    if (debugUpdate) debugUpdate({ track: track, state: state, tilt: smoothed, sensorState: sensorState, hasReading: tilt.hasReading });
+    if (debugUpdate) debugUpdate({ track: track, state: state, tilt: smoothed, control: control, sensorState: sensorState, hasReading: tilt.hasReading });
   }
 
   // ---- Start: a tap anywhere on the board turns the sensors on, and the
@@ -135,10 +137,11 @@
       smoothed.x += (tilt.raw.x - smoothed.x) * k;
       smoothed.y += (tilt.raw.y - smoothed.y) * k;
     }
+    control = CONFIG.controls.diagonalOnly ? toDiagonal(smoothed) : smoothed;
 
     acc += dt;
     while (acc >= CONFIG.loop.fixedStep) {
-      A.physics.step(state, track, smoothed, CONFIG.loop.fixedStep, CONFIG.physics);
+      A.physics.step(state, track, control, CONFIG.loop.fixedStep, CONFIG.physics);
       acc -= CONFIG.loop.fixedStep;
     }
     drawMarble();
