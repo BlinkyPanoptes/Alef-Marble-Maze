@@ -88,6 +88,7 @@ dev/                       development only, never shipped
   sensor-check.html        on-device check: raw sensor values, the direction the game reads, a free-rolling dot
   tests/run-tests.js       unit tests: node dev/tests/run-tests.js
   tests/route-check.js     corner check on the real Alef route: node dev/tests/route-check.js
+  tests/play-check.js      end-to-end play: device pose to marble on the real route: node dev/tests/play-check.js
 tools/                     how geometry.js was produced (Python 3 with numpy, scipy, Pillow)
   trace_centerline.py      finds the groove centre line in "Alef Marble Maze.jpeg"
   build_geometry.py        smooths it, fits it between the bands, writes game/js/geometry.js
@@ -214,6 +215,9 @@ Confirmed on 2026-12-10 for the prototype. Kept as they are until the next visua
 | 2026-12-10 | Same | Bug found and fixed: turning the iPad to the other landscape orientation mid-game read as an almost full tilt (0.985), so the marble would race off with no way to reset. "Level" is now kept relative to the screen. A test covers it. | Fixed |
 | 2026-12-10 | Node 26, `node dev/tests/route-check.js` | All 10 sharp corners of the real route (62 to 151 degrees): a player who tilts along the stroke and then toward the next stroke gets round every one, at 8, 15 and 25 degrees. Whole route at 15 degrees: 10.5 s. | Pass |
 | 2026-12-10 | Node 26, both test scripts | Diagonal-only controls: 41/41 unit tests (every tilt becomes one of the four slanted directions at the same strength, no flicker on a straight sideways tilt, flat and upright strokes still move). Route check with the same controls: all 10 corners at 8, 15 and 25 degrees; whole route at 15 degrees in 11.1 s. | Pass |
+| 2026-12-11 | Node 26, `node dev/tests/play-check.js` | End-to-end play, through the game's own code from device pose to marble: a player tipping toward the device's corners (0.2 s reaction, 1 degree sensor noise, uneven frames) reaches green in both landscape orientations, leaning back 20/50/75 degrees, tipping 10/15/25 degrees (9.6 to 17.7 s); a gentle 6 degree player with 0.4 s reaction and 2 degree noise also finishes (52.8 s). Same run at 20, 30, 120 and 144 fps within 10% of 60 fps. 2 s frames move the marble at most 20 px. Held still with sensor noise for 30 s: no drift. Back to red stops at the start; after green it stays on green; turning the device round does not move it. Page links all exist and share one version. | 34/34 pass |
+| 2026-12-11 | Same | For information: a player who tips only straight (left, right, toward, away) stops at 14% of the route, on the long up-left stroke at about (396, 237): a straight left tilt counts as down-left there, which runs across the groove. Expected with diagonal-only controls. | Info |
+| 2026-12-11 | Chrome desktop, live GitHub Pages site | Normal page: no overlay, no errors, 4:3 and fits the window, no movement before the tap, still at the neutral pose, moves when tipped, a second tap does not re-level. Audio toggles off and on, X does nothing, neither starts the sensors; audio sits at x 571 next to the X at 629, same size and height. Flag on the green circle. With `?debug=1`, a scripted player tipping only toward the corners reaches green in 11.4 s, using all four controls, no errors. | Pass |
 | 2026-12-10 | Chrome desktop, localhost, `?debug=1` | Synthetic tilts: each corner tilt gives its own control; a straight left tilt after up-right reads as up-left; the marble follows the groove | Pass |
 
 ### Not tested yet (needs a real iPad and Storyline)
