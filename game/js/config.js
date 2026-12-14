@@ -58,6 +58,22 @@
       maxFrameTime: 0.1    // longer frames (tab switch, hiccup) are cut short (s)
     },
 
+    tuning: {
+      // TEMPORARY (requested by the PM, 2026-12-14): an on-screen slider in the
+      // top band to find the best sensitivity on the iPad. When the best value
+      // is known, put it in `sensitivity` below and set this to false.
+      showSensitivitySlider: true,
+
+      // How strongly the marble responds to tilt: multiplies physics.gravity.
+      // 1 = 100% (the values above). The speed limit (maxSpeed) stays the same.
+      sensitivity: 1,
+
+      // Slider range and step, in percent.
+      sliderMin: 100,
+      sliderMax: 300,
+      sliderStep: 10
+    },
+
     pieces: {
       // Visual sizes (game px, on the 720 x 540 board), rim included. Visual only:
       // the route and where the marble can go do not change with them.

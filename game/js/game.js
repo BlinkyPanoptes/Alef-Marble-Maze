@@ -19,6 +19,7 @@
     var s = Math.min(window.innerWidth / STAGE_W, window.innerHeight / STAGE_H);
     stage.style.width = (STAGE_W * s) + 'px';
     stage.style.height = (STAGE_H * s) + 'px';
+    stage.style.fontSize = (16 * s) + 'px'; // HTML text on the board (the slider) scales with it
   }
   window.addEventListener('resize', fit);
   window.addEventListener('orientationchange', fit);
@@ -80,6 +81,59 @@
   el('ellipse', { 'class': 'marble-shadow', cx: 1.5, cy: 2.5, rx: mr, ry: mr * 0.92 }, marble);
   plainCircle(marble, mr, 'url(#red-fill)');
 
+  // ---- Sensitivity: multiplies gravity, on a copy of the physics values.
+  var physicsParams = {};
+  for (var key in CONFIG.physics) physicsParams[key] = CONFIG.physics[key];
+  var STORE_KEY = 'alefMaze.sensitivity';
+  function clampPercent(p) {
+    var t = CONFIG.tuning;
+    p = Math.round(p / t.sliderStep) * t.sliderStep;
+    return Math.min(t.sliderMax, Math.max(t.sliderMin, p));
+  }
+  function setSensitivity(percent) {
+    physicsParams.gravity = CONFIG.physics.gravity * percent / 100;
+  }
+  var sensitivityPercent = Math.round(CONFIG.tuning.sensitivity * 100);
+  setSensitivity(sensitivityPercent);
+
+  // TEMPORARY slider (config.tuning.showSensitivitySlider). The value is kept
+  // on the device, so a reload keeps the setting being tested.
+  if (CONFIG.tuning.showSensitivitySlider) (function () {
+    try {
+      var saved = parseFloat(window.localStorage.getItem(STORE_KEY));
+      if (saved) sensitivityPercent = clampPercent(saved);
+    } catch (err) { /* storage blocked: start from the config value */ }
+    setSensitivity(sensitivityPercent);
+
+    var box = document.createElement('div');
+    box.id = 'sensitivity';
+    var label = document.createElement('label');
+    label.setAttribute('for', 'sensitivity-range');
+    var value = document.createElement('span');
+    label.appendChild(document.createTextNode('Sensitivity '));
+    label.appendChild(value);
+    var range = document.createElement('input');
+    range.type = 'range';
+    range.id = 'sensitivity-range';
+    range.min = CONFIG.tuning.sliderMin;
+    range.max = CONFIG.tuning.sliderMax;
+    range.step = CONFIG.tuning.sliderStep;
+    range.value = sensitivityPercent;
+    value.textContent = sensitivityPercent + '%';
+    box.appendChild(label);
+    box.appendChild(range);
+    stage.appendChild(box);
+
+    range.addEventListener('input', function () {
+      sensitivityPercent = clampPercent(parseFloat(range.value));
+      value.textContent = sensitivityPercent + '%';
+      setSensitivity(sensitivityPercent);
+      try { window.localStorage.setItem(STORE_KEY, String(sensitivityPercent)); } catch (err) {}
+    });
+    // Using the slider must not count as the start tap.
+    box.addEventListener('click', function (e) { e.stopPropagation(); });
+  })();
+
   // ---- Game state.
   var track = A.Track.fromSvgPath(routePath, 1);
   var state = A.physics.createState();
@@ -133,7 +187,11 @@
   });
 
   // ---- Hooks for a host page.
-  A.game = { start: startSensors, onClose: null };
+  A.game = {
+    start: startSensors,
+    onClose: null,
+    getSensitivity: function () { return sensitivityPercent; }
+  };
 
   // ---- Frame loop: fixed physics steps, independent of display refresh rate.
   var last = null, acc = 0;
@@ -150,7 +208,7 @@
 
     acc += dt;
     while (acc >= CONFIG.loop.fixedStep) {
-      A.physics.step(state, track, control, CONFIG.loop.fixedStep, CONFIG.physics);
+      A.physics.step(state, track, control, CONFIG.loop.fixedStep, physicsParams);
       acc -= CONFIG.loop.fixedStep;
     }
     drawMarble();

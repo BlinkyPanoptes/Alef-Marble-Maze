@@ -103,6 +103,7 @@ function play(opts) {
   sense(0, 0); // the start tap: neutral pose
 
   const state = physics.createState();
+  const P = Object.assign({}, config.physics, { gravity: config.physics.gravity * (opts.sensitivity || 100) / 100 });
   const smoothed = { x: 0, y: 0 };
   const toDiagonal = physics.createDiagonalControl(config.controls.switchMargin);
   let acc = 0, t = 0, maxSpeed = 0, path = 0, lastS = 0, maxFrameMove = 0;
@@ -118,7 +119,7 @@ function play(opts) {
     const control = config.controls.diagonalOnly ? toDiagonal(smoothed) : smoothed;
     acc += dt;
     while (acc >= config.loop.fixedStep) {
-      physics.step(state, TR, control, config.loop.fixedStep, config.physics);
+      physics.step(state, TR, control, config.loop.fixedStep, P);
       acc -= config.loop.fixedStep;
     }
     maxSpeed = Math.max(maxSpeed, Math.abs(state.v));
@@ -183,6 +184,26 @@ test('gentle player: 6 deg tips, slow 0.4 s reaction, 2 deg noise, still reaches
   assert.ok(r.state.finished, `stuck at s=${r.state.s.toFixed(0)}`);
   return `${r.t.toFixed(1)} s`;
 });
+
+console.log('sensitivity slider (100% to 300%)');
+test('slider range is 100% to 300% in 10% steps, default 100%', () => {
+  const t = config.tuning;
+  assert.deepStrictEqual([t.sliderMin, t.sliderMax, t.sliderStep, t.sensitivity], [100, 300, 10, 1]);
+});
+for (const sensitivity of [100, 150, 200, 250, 300]) {
+  for (const deg of [6, 10, 15, 25]) {
+    test(`${sensitivity}%: tipping ${deg} deg toward the corners reaches green, speed limit kept`, () => {
+      const r = play({ screenAngle: 90, lean: 50, fps: 60, jitter: 0.3, noiseDeg: 1, seed: sensitivity + deg, seconds: 180, sensitivity, player: cornerPlayer(deg, 0.2) });
+      assert.ok(r.state.finished, `stuck at ${Math.round(100 * r.state.s / TR.length)}%`);
+      assert.ok(r.maxSpeed <= config.physics.maxSpeed + 1e-9, 'speed limit');
+      return `${r.t.toFixed(1)} s`;
+    });
+  }
+  test(`${sensitivity}%: held still with 1 deg sensor noise for 30 s, no drift`, () => {
+    const r = play({ screenAngle: 90, lean: 50, fps: 60, jitter: 0.3, noiseDeg: 1, seed: sensitivity, seconds: 30, sensitivity, player: () => ({ side: 0, fwd: 0 }) });
+    assert.ok(r.path < 3, `drifted ${r.path.toFixed(1)} px`);
+  });
+}
 
 console.log('frame rate');
 const ref = play({ screenAngle: 90, lean: 50, fps: 60, jitter: 0, noiseDeg: 0, seconds: 90, player: cornerPlayer(15, 0.2) });

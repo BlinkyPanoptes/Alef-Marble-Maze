@@ -186,6 +186,14 @@ marble can go cannot drift apart.
 Completion trigger is the X button, as in the Color Mixing reference. Reaching green does nothing extra
 (**Open**: confirm what should end the activity).
 
+### Sensitivity slider (TEMPORARY)
+Requested by the PM on 2026-12-14 to find the best sensitivity on the iPad: 100% to 300% in 10% steps, in the
+upper-left of the top band. It multiplies `physics.gravity` (300% = the same tilt pushes three times as hard);
+the speed limit stays at `physics.maxSpeed`. The chosen value is kept on the device (`localStorage`), so a reload
+keeps it. Using the slider does not start the game. When the best value is known: set
+`tuning.sensitivity` to it (for example 1.8 for 180%), set `tuning.showSensitivitySlider` to false, raise `?v=`,
+rebuild the SCORM package.
+
 ### Start tap and permission
 Tapping anywhere on the board calls `DeviceOrientationEvent.requestPermission()` inside the tap, as iOS 13+
 requires. Once it is granted, the game listens to the sensor. Later taps do nothing. If permission was refused,
@@ -205,6 +213,9 @@ again. No other file needs to change.
 | `physics.damping` | 0.6 /s | speed-proportional drag: how much the marble coasts |
 | `physics.maxSpeed` | 380 px/s | speed limit |
 | `physics.cornerLoss` | 0.25 /rad | speed kept after a turn = e^(−0.25 × angle) |
+| `tuning.showSensitivitySlider` | true | **TEMPORARY** on-screen slider (upper-left of the top band) to find the best sensitivity on the iPad |
+| `tuning.sensitivity` | 1 (100%) | how strongly the marble responds to tilt: multiplies `physics.gravity`; the speed limit stays |
+| `tuning.sliderMin` / `sliderMax` / `sliderStep` | 100 / 300 / 10 | slider range in percent (requested by the PM) |
 | `controls.diagonalOnly` | true | only the four slanted tilts are controls; false = any direction |
 | `controls.switchMargin` | 0.03 | how far (about 2°) a tilt must cross before the diagonal switches sides |
 | `tilt.smoothing` | 0.06 s | sensor low-pass: higher is smoother but laggier |
@@ -252,6 +263,8 @@ Confirmed on 2026-12-10 for the prototype. Kept as they are until the next visua
 | 2026-12-14 | Node 26, `node dev/tests/run-tests.js` | iPad orientation: in both landscapes, leaning back 25/50/85 degrees, with the browser reporting the angle correctly, not at all (0) or as the other landscape, all tilts (left, right, up, down, down-right) read the right way. Flat at the tap keeps the browser's angle; rotation lock (page portrait) is not "corrected"; a correction lasts the session, also after turning round. With the correction switched off, 13 of these fail. | 63/63 pass |
 | 2026-12-14 | Chrome desktop, `SCORM Master/mock-lms.html`, package from `tools/build_scorm.py` | Loader then Play; Play starts the game (sensors on, start screen gone); scripted corner-tilt player reaches green; X → `lesson_status` passed, 2 commits, `LMSFinish`, 0 LMS errors; X again does not complete twice; all 17 files load (no 404); no console errors, also without an LMS. (The automated window ran at 1–2 frames per second, so the play-through took 51 s of real time; the game caps each frame's step, so this is the test window, not the game.) | Pass |
 | 2026-12-14 | Same, served with one shared 20 Mbps limit | All start files loaded by 1.54 s (Play image last, requested at DOMContentLoaded after the 1.1 MB `scormdriver.js`); Play shows two frames later, about 1.6 s on a device. Target 2–3 s. Local server, so real network latency comes on top. | Pass |
+| 2026-12-14 | Node 26, `node dev/tests/play-check.js` | Sensitivity 100/150/200/250/300%: tipping 6, 10, 15 and 25 degrees toward the corners always reaches green (300%: 7.0 to 13.8 s; 100%: 9.7 to 36.6 s), speed limit kept; held still with sensor noise, no drift at any setting | 60/60 pass |
+| 2026-12-14 | Chrome desktop, localhost | Slider drawn in the top band; dragging sets 210%, applied and stored, game not started by it; kept after a reload; 100% and 300% ends work; text scales with the board at a 740 × 360 phone size | Pass |
 
 ### Not tested yet (needs a real iPad and Storyline)
 - **Everything with real sensors:** the permission prompt on tap, the direction mapping in both landscape

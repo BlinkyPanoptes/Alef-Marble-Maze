@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-14: Temporary sensitivity slider
+
+Requested by the PM to find the best sensitivity on the iPad.
+
+- Slider in the upper-left of the top band, 100% to 300% in 10% steps (`config.tuning`). It multiplies
+  `physics.gravity`; the speed limit stays the same. The value is kept on the device across reloads. Using it
+  does not start the game. `tuning.showSensitivitySlider: false` removes it.
+- 26 new play-check tests: every setting from 100% to 300% finishes the route at 6 to 25 degrees of tilt, keeps
+  the speed limit, and does not drift when held still (60 in all).
+- File versions raised to `?v=4`. SCORM package rebuilt with the slider.
+
 ## 2026-12-14: iPad direction fix, SCORM package
 
 The PM reported on an iPad: tilting bottom-right did not send the marble that way.
