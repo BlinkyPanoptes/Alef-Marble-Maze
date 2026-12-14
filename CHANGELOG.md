@@ -1,5 +1,23 @@
 # Changelog
 
+## 2026-12-14: iPad direction fix, SCORM package
+
+The PM reported on an iPad: tilting bottom-right did not send the marble that way.
+
+- Screen orientation cross-check (`tilt.js`): iPad Safari does not give `window.orientation`, and on an iPad
+  older than iPadOS 16.4 `screen.orientation` is missing too, so the game read every tilt turned by 90°. At the
+  start tap the game now also works out the screen angle from gravity (a tablet is held leaning back), and
+  corrects the browser's report when it clearly disagrees. Not verified on a real iPad yet.
+- 22 new unit tests for iPads whose browser reports the angle correctly, not at all, or as the other landscape
+  (63 in all). With the correction switched off, 13 of them fail, so they catch the problem.
+- Test overlay: the last line shows the screen angle used, and "(browser said ..., corrected)" when corrected.
+- `game.js`: hooks for a host page, `AlefMaze.game.start()` (same as the board tap) and
+  `AlefMaze.game.onClose` (run on X). The game itself behaves as before.
+- File versions raised to `?v=3`.
+- SCORM 1.2 package: `python tools/build_scorm.py` builds `dist/Alef-Marble-Maze-SCORM.zip` from `game/` and the
+  company template (Part A of `SCORM Master/instructions.md`): white loader, Play starts the game and the
+  sensors, X completes the activity, art as WebP, no test overlay. `dist/` is git-ignored.
+
 ## 2026-12-10: Diagonal-only controls
 
 Confirmed by the PM: the controls are the four slanted tilts (up-left, up-right, down-left, down-right), with no

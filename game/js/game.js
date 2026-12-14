@@ -99,17 +99,21 @@
   var debugUpdate = A.debug && A.debug.enabled(window.location.search) ?
     A.debug.createOverlay(stage, CONFIG) : null;
   function drawDebug() {
-    if (debugUpdate) debugUpdate({ track: track, state: state, tilt: smoothed, control: control, sensorState: sensorState, hasReading: tilt.hasReading });
+    if (debugUpdate) debugUpdate({ track: track, state: state, tilt: smoothed, control: control, sensorState: sensorState, hasReading: tilt.hasReading,
+      screenAngle: tilt.angle, reportedAngle: tilt.reportedAngle });
   }
 
   // ---- Start: a tap anywhere on the board turns the sensors on, and the
   // pose at that moment becomes neutral. Later taps do nothing unless the
   // sensors could not be started (then the next tap tries again).
-  stage.addEventListener('click', function () {
+  // A host page (the SCORM package's Play button) can start the game the same
+  // way through AlefMaze.game.start(), called inside its own tap.
+  function startSensors() {
     if (sensorState === 'pending' || sensorState === 'granted') return;
     sensorState = 'pending';
     tilt.start().then(function (result) { sensorState = result; });
-  });
+  }
+  stage.addEventListener('click', startSensors);
 
   // ---- Buttons. They must not count as the start tap.
   var audioOn = true;
@@ -123,8 +127,13 @@
 
   btnClose.addEventListener('click', function (e) {
     e.stopPropagation();
-    // PENDING: Storyline exit behaviour has not been confirmed.
+    // The game itself does nothing on X. A host page sets AlefMaze.game.onClose
+    // (the SCORM package reports completion to the LMS there).
+    if (typeof A.game.onClose === 'function') A.game.onClose();
   });
+
+  // ---- Hooks for a host page.
+  A.game = { start: startSensors, onClose: null };
 
   // ---- Frame loop: fixed physics steps, independent of display refresh rate.
   var last = null, acc = 0;

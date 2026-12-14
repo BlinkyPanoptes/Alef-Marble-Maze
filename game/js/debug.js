@@ -121,7 +121,9 @@
       tSensor.textContent = 'Sensors: ' + ({
         idle: 'off - tap the board to start',
         pending: 'starting...',
-        granted: info.hasReading ? 'on' : 'on, no reading yet',
+        granted: !info.hasReading ? 'on, no reading yet' :
+          'on, screen ' + info.screenAngle + '\u00B0' +
+          (info.screenAngle !== info.reportedAngle ? ' (browser said ' + info.reportedAngle + '\u00B0, corrected)' : ''),
         denied: 'permission refused - tap to retry',
         unsupported: 'not available on this device'
       }[info.sensorState] || info.sensorState);

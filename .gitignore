@@ -7,3 +7,6 @@
 /Alef Marble Maze.jpeg
 /DOCUMENTATION_STANDARD.md
 __pycache__/
+
+# Built SCORM package (tools/build_scorm.py): contains the company template, never published.
+/dist/

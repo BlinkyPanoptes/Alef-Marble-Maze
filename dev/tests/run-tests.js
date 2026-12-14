@@ -157,6 +157,72 @@ test('turning the device to the other landscape mid-game keeps "level" (no runaw
   assert.ok(t.raw.x < -0.1, 'left edge down still reads left');
 });
 
+console.log('iPad: browser reports the screen orientation wrongly or not at all');
+/* A window like iPad Safari's: no window.orientation; screen.orientation.angle
+ * may be correct, missing (reads 0) or the opposite landscape. */
+function ipadWindow(reported, landscapeLayout) {
+  const win = { addEventListener() {}, innerWidth: landscapeLayout === false ? 768 : 1024, innerHeight: landscapeLayout === false ? 1024 : 768 };
+  if (reported !== null) win.screen = { orientation: { angle: reported } };
+  return win;
+}
+function readWith(win, angle, lean, side, fwd) {
+  const t = new tilt.TiltInput(win); t._listen();
+  t._onOrientation(eulerFromR(pose(angle, lean, 0, 0)));   // start tap
+  t._onOrientation(eulerFromR(pose(angle, lean, side, fwd)));
+  return { raw: { x: t.raw.x, y: t.raw.y }, angle: t.angle };
+}
+function fourTiltsRight(win, angle, lean) {
+  const L = readWith(win, angle, lean, -10, 0).raw, Rr = readWith(win, angle, lean, 10, 0).raw;
+  const U = readWith(win, angle, lean, 0, -10).raw, Dn = readWith(win, angle, lean, 0, 10).raw;
+  const DR = readWith(win, angle, lean, 8, 8).raw;
+  const f = v => `x ${v.x.toFixed(2)} y ${v.y.toFixed(2)}`;
+  assert.ok(L.x < -0.1 && Math.abs(L.y) < Math.abs(L.x) * 0.2, 'left: ' + f(L));
+  assert.ok(Rr.x > 0.1 && Math.abs(Rr.y) < Math.abs(Rr.x) * 0.2, 'right: ' + f(Rr));
+  assert.ok(U.y < -0.1 && Math.abs(U.x) < Math.abs(U.y) * 0.2, 'up: ' + f(U));
+  assert.ok(Dn.y > 0.1 && Math.abs(Dn.x) < Math.abs(Dn.y) * 0.2, 'down: ' + f(Dn));
+  assert.ok(DR.x > 0.08 && DR.y > 0.08, 'down-right: ' + f(DR));
+}
+for (const angle of [90, 270]) {
+  const other = angle === 90 ? 270 : 90;
+  for (const lean of [25, 50, 85]) {
+    test(`landscape ${angle}, leaning back ${lean} deg, browser reports correctly: all tilts right`, () => {
+      fourTiltsRight(ipadWindow(angle), angle, lean);
+    });
+    test(`landscape ${angle}, leaning back ${lean} deg, browser reports nothing (0): corrected, all tilts right`, () => {
+      fourTiltsRight(ipadWindow(null), angle, lean);
+    });
+    test(`landscape ${angle}, leaning back ${lean} deg, browser reports the other landscape: corrected, all tilts right`, () => {
+      fourTiltsRight(ipadWindow(other), angle, lean);
+    });
+  }
+}
+test('without the correction, a missing report really does turn the tilts (the bug the check guards against)', () => {
+  // Same pose, but tapped while flat enough that gravity cannot tell: reads 0, so tilts come out turned 90 deg.
+  const r = readWith(ipadWindow(null), 90, 0, 10, 0);
+  assert.strictEqual(r.angle, 0);
+  assert.ok(Math.abs(r.raw.y) > Math.abs(r.raw.x), 'a right tilt reads as up or down when the angle is wrong');
+});
+test('device held flat at the tap: the browser report is used unchanged', () => {
+  const win = ipadWindow(270);
+  assert.strictEqual(readWith(win, 270, 5, 0, 0).angle, 270);
+});
+test('rotation lock (held sideways, page stays portrait): no correction, the reported 0 is kept', () => {
+  const r = readWith(ipadWindow(0, false), 90, 50, 0, 0);
+  assert.strictEqual(r.angle, 0);
+});
+test('a wrong report is corrected for the whole session, also after turning the device round', () => {
+  const win = ipadWindow(270);                       // truth 90, reports 270
+  const t = new tilt.TiltInput(win); t._listen();
+  t._onOrientation(eulerFromR(pose(90, 50, 0, 0)));
+  assert.strictEqual(t.angle, 90);
+  win.screen.orientation.angle = 90;                 // turned round: truth 270, reports 90
+  t._onOrientation(eulerFromR(pose(270, 50, 0, 0)));
+  assert.strictEqual(t.angle, 270);
+  assert.ok(Math.hypot(t.raw.x, t.raw.y) < 0.02, 'still level after turning');
+  t._onOrientation(eulerFromR(pose(270, 50, -10, 0)));
+  assert.ok(t.raw.x < -0.1, 'left still reads left');
+});
+
 console.log('physics');
 const straight = polylineTrack([[0, 0], [300, 0]]);
 test('starts at s = 0 and stays still without tilt', () => {

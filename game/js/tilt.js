@@ -79,6 +79,32 @@
     return 0;
   }
 
+  /* Is the page laid out wider than tall? null when the window gives no size. */
+  function viewportLandscape(win) {
+    if (typeof win.innerWidth !== 'number' || typeof win.innerHeight !== 'number' ||
+        !win.innerWidth || !win.innerHeight) return null;
+    return win.innerWidth > win.innerHeight;
+  }
+
+  /* Screen angle worked out from gravity, as a check on what the browser
+   * reports. People hold a tablet leaning back toward them, so the part of
+   * gravity along the screen points at the screen's bottom edge. Returns
+   * 0/90/180/270, or null when that is not clear: device nearly flat (under
+   * MIN_LEAN), gravity not clearly along one device axis, or the edge it gives
+   * does not match the page's layout (landscape or portrait).
+   * down: device-frame gravity from downFromEuler. */
+  var MIN_LEAN = 0.34; // sin(20 deg)
+  function screenAngleFromGravity(down, landscape) {
+    var dx = down[0], dy = down[1];
+    if (Math.sqrt(dx * dx + dy * dy) < MIN_LEAN) return null;
+    var alongX = Math.abs(dx) > 2 * Math.abs(dy), alongY = Math.abs(dy) > 2 * Math.abs(dx);
+    if (alongX && landscape !== false) return dx < 0 ? 90 : 270; // left edge low: turned counter-clockwise
+    if (alongY && landscape !== true) return dy < 0 ? 0 : 180;
+    return null;
+  }
+
+  function norm360(a) { return ((Math.round(a) % 360) + 360) % 360; }
+
   /* Sensor wrapper. start() must be called synchronously inside a user
    * gesture (tap): iOS 13+ only shows the motion permission prompt then. */
   function TiltInput(win) {
@@ -88,6 +114,12 @@
     this.toNeutral = null; // rotation taking the neutral pose to "flat"
     this.raw = { x: 0, y: 0 };
     this.hasReading = false;
+    // Screen angle: what the browser reports, plus a correction found at the
+    // start tap when gravity clearly disagrees with it (for example an iPad
+    // whose browser reports 0 in landscape, or the opposite landscape).
+    this.reportedAngle = null;
+    this.angleCorrection = 0;
+    this.angle = null;
     this._onOrientation = this._onOrientation.bind(this);
   }
 
@@ -124,11 +156,17 @@
   TiltInput.prototype._onOrientation = function (e) {
     if (e.beta == null || e.gamma == null) return; // no sensor (desktop)
     var down = downFromEuler(e.beta, e.gamma);
+    this.reportedAngle = norm360(screenAngle(this.win));
+    if (!this.neutral) {
+      var fromGravity = screenAngleFromGravity(down, viewportLandscape(this.win));
+      this.angleCorrection = fromGravity === null ? 0 : norm360(fromGravity - this.reportedAngle);
+    }
+    this.angle = norm360(this.reportedAngle + this.angleCorrection);
     // Express "down" in screen axes first (x right, y up, z out of the screen),
     // so the neutral pose is kept relative to the screen the player sees. If
     // the player turns the device to the other landscape mid-game, holding it
     // the same way, the reading stays level instead of jumping.
-    var s = deviceToScreen(down[0], down[1], screenAngle(this.win));
+    var s = deviceToScreen(down[0], down[1], this.angle);
     var v = [s.x, -s.y, down[2]];
     if (!this.neutral) {
       this.neutral = v;
@@ -146,6 +184,7 @@
     applyMat: applyMat,
     deviceToScreen: deviceToScreen,
     screenAngle: screenAngle,
+    screenAngleFromGravity: screenAngleFromGravity,
     TiltInput: TiltInput
   };
 

@@ -43,6 +43,10 @@ Status words follow the standard: **Implemented**, **Not verified**, **Not built
 The game is the `game/` folder. `game/index.html` is the entry point.
 
 - **Storyline:** insert `game/index.html` as a Web Object (Insert → Web Object → the `game` folder).
+- **SCORM 1.2 package (temporary, for the platform):** `python tools/build_scorm.py` builds
+  `dist/Alef-Marble-Maze-SCORM.zip` from `game/` and the company template, following
+  `SCORM Master/instructions.md` (Part A, no scoring). See "SCORM package" below. `dist/` is git-ignored because
+  it holds the company template; it is never published to GitHub Pages.
 - **Desktop preview:** serve the project folder over http and open the game:
   ```
   python -m http.server 8000
@@ -89,7 +93,9 @@ dev/                       development only, never shipped
   tests/run-tests.js       unit tests: node dev/tests/run-tests.js
   tests/route-check.js     corner check on the real Alef route: node dev/tests/route-check.js
   tests/play-check.js      end-to-end play: device pose to marble on the real route: node dev/tests/play-check.js
-tools/                     how geometry.js was produced (Python 3 with numpy, scipy, Pillow)
+scorm/scorm-start.js       SCORM package only: Play starts the game, X reports completion
+tools/                     build scripts (Python 3 with numpy, scipy, Pillow)
+  build_scorm.py           builds the SCORM package into dist/ (never edits the template)
   trace_centerline.py      finds the groove centre line in "Alef Marble Maze.jpeg"
   build_geometry.py        smooths it, fits it between the bands, writes game/js/geometry.js
 Assets/                    original source assets (not used directly by the game)
@@ -153,8 +159,32 @@ marble can go cannot drift apart.
   mid-game does not register as a tilt.
 - **Orientation:** the device-frame vector is rotated into screen axes using `window.orientation` (iOS) or
   `screen.orientation.angle`. That covers both landscape orientations and portrait.
+- **Orientation cross-check (added 2026-12-14 after the PM's iPad report):** iPad Safari has no
+  `window.orientation`, and an iPad older than iPadOS 16.4 has no `screen.orientation` either, so the game would
+  read the angle as 0 and turn every tilt by 90°. At the start tap the game also works out the angle from
+  gravity: people hold a tablet leaning back toward them, so gravity along the screen points at its bottom edge.
+  When that is clear (leaning back at least 20°, gravity clearly along one edge, matching the page's landscape or
+  portrait layout) and differs from the browser's report, the difference is kept as a correction for the whole
+  session. Held flat at the tap, the browser's report is used unchanged. Known limit: if the device is tipped
+  away from the player by more than 20° at the tap, the check would misread it.
 - **Smoothing:** `game.js` applies a low-pass filter (time constant 0.06 s). `physics.js` applies a small
   dead zone (about 2°).
+
+### SCORM package
+`tools/build_scorm.py` assembles `dist/scorm/` and zips it (imsmanifest.xml at the top level). It:
+- copies `game/` without `js/debug.js` (the test overlay), with the four images converted to WebP (quality 90,
+  transparency kept; 615 KB → 80 KB, visually the same);
+- copies the template files byte for byte: `lms/`, `darkoi-scoring.js`, `non-game-ui.js`, `media-preload.js`,
+  `play.png`, `imsmanifest.xml`, and the template's `setVar`/`ReportScore`/`RecordAndExit` and start-UI blocks
+  verbatim into `index.html`; the template folder is never changed;
+- adds `scorm-start.js`: white loader → Play once the board's images are loaded and painted → **the Play tap
+  starts the tilt sensors** (and asks for motion permission on iPhone/iPad) and shows the game; the pose at that
+  tap is "level". **X** calls `RecordAndExit()` and `DarkoiScoring.checkForVariableChanges()`, so the LMS marks
+  the activity passed. No score is sent (no right or wrong in this game).
+- checks every referenced file exists, no `.png` asset path is left, and the template copies are unchanged.
+
+Completion trigger is the X button, as in the Color Mixing reference. Reaching green does nothing extra
+(**Open**: confirm what should end the activity).
 
 ### Start tap and permission
 Tapping anywhere on the board calls `DeviceOrientationEvent.requestPermission()` inside the tap, as iOS 13+
@@ -219,6 +249,9 @@ Confirmed on 2026-12-10 for the prototype. Kept as they are until the next visua
 | 2026-12-11 | Same | For information: a player who tips only straight (left, right, toward, away) stops at 14% of the route, on the long up-left stroke at about (396, 237): a straight left tilt counts as down-left there, which runs across the groove. Expected with diagonal-only controls. | Info |
 | 2026-12-11 | Chrome desktop, live GitHub Pages site | Normal page: no overlay, no errors, 4:3 and fits the window, no movement before the tap, still at the neutral pose, moves when tipped, a second tap does not re-level. Audio toggles off and on, X does nothing, neither starts the sensors; audio sits at x 571 next to the X at 629, same size and height. Flag on the green circle. With `?debug=1`, a scripted player tipping only toward the corners reaches green in 11.4 s, using all four controls, no errors. | Pass |
 | 2026-12-10 | Chrome desktop, localhost, `?debug=1` | Synthetic tilts: each corner tilt gives its own control; a straight left tilt after up-right reads as up-left; the marble follows the groove | Pass |
+| 2026-12-14 | Node 26, `node dev/tests/run-tests.js` | iPad orientation: in both landscapes, leaning back 25/50/85 degrees, with the browser reporting the angle correctly, not at all (0) or as the other landscape, all tilts (left, right, up, down, down-right) read the right way. Flat at the tap keeps the browser's angle; rotation lock (page portrait) is not "corrected"; a correction lasts the session, also after turning round. With the correction switched off, 13 of these fail. | 63/63 pass |
+| 2026-12-14 | Chrome desktop, `SCORM Master/mock-lms.html`, package from `tools/build_scorm.py` | Loader then Play; Play starts the game (sensors on, start screen gone); scripted corner-tilt player reaches green; X → `lesson_status` passed, 2 commits, `LMSFinish`, 0 LMS errors; X again does not complete twice; all 17 files load (no 404); no console errors, also without an LMS. (The automated window ran at 1–2 frames per second, so the play-through took 51 s of real time; the game caps each frame's step, so this is the test window, not the game.) | Pass |
+| 2026-12-14 | Same, served with one shared 20 Mbps limit | All start files loaded by 1.54 s (Play image last, requested at DOMContentLoaded after the 1.1 MB `scormdriver.js`); Play shows two frames later, about 1.6 s on a device. Target 2–3 s. Local server, so real network latency comes on top. | Pass |
 
 ### Not tested yet (needs a real iPad and Storyline)
 - **Everything with real sensors:** the permission prompt on tap, the direction mapping in both landscape
@@ -230,10 +263,13 @@ Confirmed on 2026-12-10 for the prototype. Kept as they are until the next visua
 - **Safari specifics:** that a tap on the board fires `click`, SVG rendering, and performance on older iPads.
 - **Portrait orientation:** the mapping is handled, but the layout is designed only for landscape.
 - **Storyline Preview and Review 360:** not tested.
+- **The iPad orientation cross-check on a real iPad**, and the SCORM package on the real platform (upload, play,
+  X, shows complete), including whether the platform's frame allows the motion permission on iPhone/iPad.
 
 ## 7. Known issues and open questions
 
-- The X button has no exit behaviour yet (**Open**).
+- The X button has no exit behaviour in `game/` (Storyline). In the SCORM package it completes the activity.
+- What ends the activity in the SCORM package: X for now (**Open**: confirm; reaching green could also do it).
 - The audio button only switches state (**Open**).
 - After the start tap the neutral pose cannot be reset without reloading. Re-calibrating on later taps would be a
   new mechanic, so it was not added.
