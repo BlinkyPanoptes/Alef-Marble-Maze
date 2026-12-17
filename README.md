@@ -188,8 +188,8 @@ Completion trigger is the X button, as in the Color Mixing reference. Reaching g
 
 ### Sensitivity slider
 Requested by the PM on 2026-12-14 to find the best sensitivity on the iPad: 100% to 300% in 10% steps.
-Redesigned to Sam's notes on 2026-12-17: a large slider centred in the bottom band with no text. A slow marble
-(one short trail line) is on the left, a fast marble (three long trail lines) on the right, an arrow at each end
+Redesigned to Sam's notes on 2026-12-17: a large slider centred in the bottom band with no text. A − button is on
+the left and a + button on the right (each tap moves it one 10% step), an arrow at each end
 of the groove, and the thumb is a red marble. The `?debug=1` readout moved to the top band to make room. It multiplies `physics.gravity` (300% = the same tilt pushes three times as hard);
 the speed limit stays at `physics.maxSpeed`. The chosen value is kept on the device (`localStorage`), so a reload
 keeps it. Using the slider does not start the game. To set the starting value: `tuning.sensitivity` (for
@@ -215,7 +215,7 @@ again. No other file needs to change.
 | `physics.damping` | 0.6 /s | speed-proportional drag: how much the marble coasts |
 | `physics.maxSpeed` | 380 px/s | speed limit |
 | `physics.cornerLoss` | 0.25 /rad | speed kept after a turn = e^(−0.25 × angle) |
-| `tuning.showSensitivitySlider` | true | on-screen sensitivity slider, large, in the bottom band, icons only |
+| `tuning.showSensitivitySlider` | true | on-screen sensitivity slider, large, in the bottom band, − and + at the ends, no text |
 | `tuning.sensitivity` | 1 (100%) | how strongly the marble responds to tilt: multiplies `physics.gravity`; the speed limit stays |
 | `tuning.sliderMin` / `sliderMax` / `sliderStep` | 100 / 300 / 10 | slider range in percent (requested by the PM) |
 | `controls.diagonalOnly` | true | only the four slanted tilts are controls; false = any direction |

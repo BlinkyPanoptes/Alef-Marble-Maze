@@ -59,8 +59,8 @@
     },
 
     tuning: {
-      // On-screen sensitivity slider, large, in the bottom band, no text (slow
-      // marble icon on the left, fast marble icon on the right). Added by the PM
+      // On-screen sensitivity slider, large, in the bottom band, no text (- button
+      // on the left, + button on the right). Added by the PM
       // on 2026-12-14; redesigned to Sam's notes on 2026-12-17. false removes it.
       showSensitivitySlider: true,
 

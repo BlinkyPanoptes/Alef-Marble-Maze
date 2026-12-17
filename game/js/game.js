@@ -97,16 +97,14 @@
   setSensitivity(sensitivityPercent);
 
   // Sensitivity slider (config.tuning.showSensitivitySlider), large, in the
-  // bottom band, no text: slow marble icon - arrows - track - arrows - fast
-  // marble icon. The value is kept on the device, so a reload keeps it.
-  var SLOW_ICON =
-    '<svg viewBox="0 0 40 28" aria-hidden="true">' +
-    '<path d="M9 14H14" class="sens-trail"/>' +
-    '<circle cx="25" cy="14" r="9" class="sens-ball"/><circle cx="22" cy="10.5" r="2.6" class="sens-shine"/></svg>';
-  var FAST_ICON =
-    '<svg viewBox="0 0 40 28" aria-hidden="true">' +
-    '<path d="M3 7.5H17M0 14H16M3 20.5H17" class="sens-trail"/>' +
-    '<circle cx="29" cy="14" r="9" class="sens-ball"/><circle cx="26" cy="10.5" r="2.6" class="sens-shine"/></svg>';
+  // bottom band, no text: [-] arrow - track - arrow [+]. Tapping - or + moves
+  // it one step. The value is kept on the device, so a reload keeps it.
+  var MINUS_ICON =
+    '<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14.5" class="sens-disc"/>' +
+    '<path d="M9 16H23" class="sens-sign"/></svg>';
+  var PLUS_ICON =
+    '<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14.5" class="sens-disc"/>' +
+    '<path d="M9 16H23M16 9V23" class="sens-sign"/></svg>';
   var ARROW_LEFT = '<svg viewBox="0 0 12 16" aria-hidden="true"><path d="M11 1L1 8L11 15Z"/></svg>';
   var ARROW_RIGHT = '<svg viewBox="0 0 12 16" aria-hidden="true"><path d="M1 1L11 8L1 15Z"/></svg>';
 
@@ -133,18 +131,24 @@
     range.max = CONFIG.tuning.sliderMax;
     range.step = CONFIG.tuning.sliderStep;
     range.value = sensitivityPercent;
-    box.appendChild(part('sens-icon', SLOW_ICON));
+    var minus = part('sens-step', MINUS_ICON);
+    var plus = part('sens-step', PLUS_ICON);
+    box.appendChild(minus);
     box.appendChild(part('sens-arrow', ARROW_LEFT));
     box.appendChild(range);
     box.appendChild(part('sens-arrow', ARROW_RIGHT));
-    box.appendChild(part('sens-icon', FAST_ICON));
+    box.appendChild(plus);
     stage.appendChild(box);
 
-    range.addEventListener('input', function () {
-      sensitivityPercent = clampPercent(parseFloat(range.value));
+    function apply(percent) {
+      sensitivityPercent = clampPercent(percent);
+      range.value = sensitivityPercent;
       setSensitivity(sensitivityPercent);
       try { window.localStorage.setItem(STORE_KEY, String(sensitivityPercent)); } catch (err) {}
-    });
+    }
+    range.addEventListener('input', function () { apply(parseFloat(range.value)); });
+    minus.addEventListener('click', function () { apply(sensitivityPercent - CONFIG.tuning.sliderStep); });
+    plus.addEventListener('click', function () { apply(sensitivityPercent + CONFIG.tuning.sliderStep); });
     // Using the slider must not count as the start tap.
     box.addEventListener('click', function (e) { e.stopPropagation(); });
   })();

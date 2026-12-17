@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-17: − and + at the ends of the sensitivity slider
+
+- The slow and fast marble icons are replaced by − and + buttons (wooden discs). Each tap moves the slider one
+  step (10%). The arrows stay until Sam confirms what they should show.
+- File versions raised to `?v=6`.
+
 ## 2026-12-17: Sensitivity slider redesign (Sam's notes)
 
 - The slider is now large and centred in the bottom band, below the letter, with no text: a slow marble icon on
