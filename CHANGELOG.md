@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-17: Sensitivity slider redesign (Sam's notes)
+
+- The slider is now large and centred in the bottom band, below the letter, with no text: a slow marble icon on
+  the left, a fast marble icon on the right, an arrow at each end of the groove-like track, and a red marble as
+  the thumb. Same range (100% to 300%), same behaviour (kept on the device, does not start the game).
+- The `?debug=1` readout box moved from the bottom band to the upper-left of the top band.
+- File versions raised to `?v=5`.
+
 ## 2026-12-14: Temporary sensitivity slider
 
 Requested by the PM to find the best sensitivity on the iPad.

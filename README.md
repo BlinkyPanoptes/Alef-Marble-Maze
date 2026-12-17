@@ -186,13 +186,15 @@ marble can go cannot drift apart.
 Completion trigger is the X button, as in the Color Mixing reference. Reaching green does nothing extra
 (**Open**: confirm what should end the activity).
 
-### Sensitivity slider (TEMPORARY)
-Requested by the PM on 2026-12-14 to find the best sensitivity on the iPad: 100% to 300% in 10% steps, in the
-upper-left of the top band. It multiplies `physics.gravity` (300% = the same tilt pushes three times as hard);
+### Sensitivity slider
+Requested by the PM on 2026-12-14 to find the best sensitivity on the iPad: 100% to 300% in 10% steps.
+Redesigned to Sam's notes on 2026-12-17: a large slider centred in the bottom band with no text. A slow marble
+(one short trail line) is on the left, a fast marble (three long trail lines) on the right, an arrow at each end
+of the groove, and the thumb is a red marble. The `?debug=1` readout moved to the top band to make room. It multiplies `physics.gravity` (300% = the same tilt pushes three times as hard);
 the speed limit stays at `physics.maxSpeed`. The chosen value is kept on the device (`localStorage`), so a reload
-keeps it. Using the slider does not start the game. When the best value is known: set
-`tuning.sensitivity` to it (for example 1.8 for 180%), set `tuning.showSensitivitySlider` to false, raise `?v=`,
-rebuild the SCORM package.
+keeps it. Using the slider does not start the game. To set the starting value: `tuning.sensitivity` (for
+example 1.8 for 180%). To remove the slider: `tuning.showSensitivitySlider: false`. Then raise `?v=` and rebuild
+the SCORM package.
 
 ### Start tap and permission
 Tapping anywhere on the board calls `DeviceOrientationEvent.requestPermission()` inside the tap, as iOS 13+
@@ -213,7 +215,7 @@ again. No other file needs to change.
 | `physics.damping` | 0.6 /s | speed-proportional drag: how much the marble coasts |
 | `physics.maxSpeed` | 380 px/s | speed limit |
 | `physics.cornerLoss` | 0.25 /rad | speed kept after a turn = e^(−0.25 × angle) |
-| `tuning.showSensitivitySlider` | true | **TEMPORARY** on-screen slider (upper-left of the top band) to find the best sensitivity on the iPad |
+| `tuning.showSensitivitySlider` | true | on-screen sensitivity slider, large, in the bottom band, icons only |
 | `tuning.sensitivity` | 1 (100%) | how strongly the marble responds to tilt: multiplies `physics.gravity`; the speed limit stays |
 | `tuning.sliderMin` / `sliderMax` / `sliderStep` | 100 / 300 / 10 | slider range in percent (requested by the PM) |
 | `controls.diagonalOnly` | true | only the four slanted tilts are controls; false = any direction |

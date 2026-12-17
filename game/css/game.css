@@ -102,46 +102,61 @@ html, body {
 #btn-audio { left: 79.31%; }       /* 571 / 720: just left of the X, 12 px gap */
 #btn-close { left: 87.36%; }       /* 629 / 720 */
 
-/* ---- TEMPORARY sensitivity slider (config.tuning.showSensitivitySlider) ----
- * Upper-left of the top band, same height as the buttons. Sizes in em: game.js
- * sets the stage's font size to 16 px at the 720 x 540 size, scaled with it. */
+/* ---- Sensitivity slider (config.tuning.showSensitivitySlider) ----
+ * Large, centred in the bottom band, below the letter; no text. Slow marble
+ * icon on the left, fast marble icon on the right, an arrow at each end of the
+ * groove. Sizes in em: game.js sets the stage's font size to 16 px at the
+ * 720 x 540 size, scaled with it. */
 #sensitivity {
   position: absolute;
-  left: 6.11%;                     /* 44 / 720 */
-  top: 6.85%;                      /* 37 / 540 */
-  width: 36.1%;                    /* 260 / 720 */
-  height: 8.52%;                   /* 46 / 540 */
-  box-sizing: border-box;
+  left: 16.67%;                    /* 120 / 720 */
+  top: 85.93%;                     /* 464 / 540 */
+  width: 66.67%;                   /* 480 / 720 */
+  height: 8.15%;                   /* 44 / 540 */
   display: flex;
   align-items: center;
-  gap: 0.6em;
-  padding: 0 0.8em;
-  border-radius: 0.7em;
-  background: rgba(255, 238, 208, 0.75);
-  box-shadow: inset 0 0 0 1px rgba(122, 62, 13, 0.35);
-  font: bold 0.8em/1 Arial, Helvetica, sans-serif;
-  color: #6b3410;
+  gap: 0.4em;
   cursor: default;
 }
-#sensitivity label { white-space: nowrap; min-width: 8.6em; }
+#sensitivity .sens-icon { flex: none; width: 3.1em; height: 2.2em; }
+#sensitivity .sens-arrow { flex: none; width: 0.85em; height: 1.15em; }
+#sensitivity svg { display: block; width: 100%; height: 100%; }
+#sensitivity .sens-arrow path { fill: #8a4512; }
+#sensitivity .sens-trail { fill: none; stroke: #8a4512; stroke-width: 2.6; stroke-linecap: round; }
+#sensitivity .sens-ball { fill: #d8392c; stroke: #a11d14; stroke-width: 1; }
+#sensitivity .sens-shine { fill: #f7a097; }
 #sensitivity input {
   flex: 1;
   min-width: 0;
-  height: 2.2em;                   /* tall touch area */
+  height: 2.75em;                  /* tall touch area (44 px) */
   margin: 0;
   background: transparent;
   -webkit-appearance: none;
   appearance: none;
   touch-action: none;
+  cursor: pointer;
 }
-#sensitivity input::-webkit-slider-runnable-track { height: 0.45em; border-radius: 0.3em; background: #b2662a; }
-#sensitivity input::-moz-range-track { height: 0.45em; border-radius: 0.3em; background: #b2662a; }
+#sensitivity input:focus { outline: none; }
+/* Groove-like track */
+#sensitivity input::-webkit-slider-runnable-track {
+  height: 0.65em; border-radius: 0.33em; background: #b2662a;
+  box-shadow: inset 0 0.12em 0.2em rgba(70, 25, 0, 0.6), 0 0.06em 0 rgba(255, 240, 215, 0.6);
+}
+#sensitivity input::-moz-range-track {
+  height: 0.65em; border-radius: 0.33em; background: #b2662a;
+  box-shadow: inset 0 0.12em 0.2em rgba(70, 25, 0, 0.6), 0 0.06em 0 rgba(255, 240, 215, 0.6);
+}
+/* Thumb: a red marble, like the one in the game */
 #sensitivity input::-webkit-slider-thumb {
   -webkit-appearance: none;
-  width: 1.6em; height: 1.6em; margin-top: -0.575em;
-  border-radius: 50%; border: 2px solid #f5ddb3; background: #d8392c;
-  box-shadow: 0 1px 3px rgba(70, 20, 0, 0.5);
+  width: 1.9em; height: 1.9em; margin-top: -0.625em;
+  border: none; border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #f26a5c 0, #d8392c 55%, #a11d14 100%);
+  box-shadow: 0.08em 0.14em 0.2em rgba(60, 20, 0, 0.5);
 }
 #sensitivity input::-moz-range-thumb {
-  width: 1.6em; height: 1.6em; border-radius: 50%; border: 2px solid #f5ddb3; background: #d8392c;
+  width: 1.9em; height: 1.9em;
+  border: none; border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #f26a5c 0, #d8392c 55%, #a11d14 100%);
+  box-shadow: 0.08em 0.14em 0.2em rgba(60, 20, 0, 0.5);
 }

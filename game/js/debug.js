@@ -69,10 +69,10 @@
     var tiltArrow = arrow(svg, TILT_COLOR);
     var moveArrow = arrow(svg, MOVE_COLOR);
 
-    // Readout box in the bottom band, left of the letter's lowest curve, clear of the route.
+    // Readout box in the upper-left of the top band (the bottom band holds the sensitivity slider).
     var box = el('g', { 'font-family': 'Arial, Helvetica, sans-serif', 'font-size': 11.5, 'font-weight': 'bold' }, svg);
-    el('rect', { x: 28, y: 456, width: 312, height: 60, rx: 8, fill: 'rgba(30,15,5,0.78)' }, box);
-    var cx = 58, cy = 486, R = 25, FULL = 0.5; // dot at the edge = 30 degrees
+    el('rect', { x: 28, y: 26, width: 312, height: 56, rx: 8, fill: 'rgba(30,15,5,0.78)' }, box);
+    var cx = 57, cy = 54, R = 23, FULL = 0.5; // dot at the edge = 30 degrees
     el('circle', { cx: cx, cy: cy, r: R, fill: 'rgba(255,255,255,0.08)', stroke: 'rgba(255,255,255,0.5)', 'stroke-width': 1 }, box);
     el('circle', { cx: cx, cy: cy, r: R * config.physics.deadzone / FULL, fill: 'none', stroke: 'rgba(255,255,255,0.5)', 'stroke-width': 1 }, box);
     el('path', { d: 'M' + (cx - R) + ' ' + cy + 'H' + (cx + R) + 'M' + cx + ' ' + (cy - R) + 'V' + (cy + R), stroke: 'rgba(255,255,255,0.25)', 'stroke-width': 1 }, box);
@@ -82,10 +82,10 @@
     var dot = el('circle', { cx: cx, cy: cy, r: 5, fill: TILT_COLOR, stroke: '#fff', 'stroke-width': 1.5 }, box);
 
     function line(y, color) { return el('text', { x: 94, y: y, fill: color }, box); }
-    var tTilt = line(471, TILT_COLOR);
-    var tAngle = line(484.5, '#ffffff');
-    var tMove = line(498, MOVE_COLOR);
-    var tSensor = line(511.5, 'rgba(255,255,255,0.75)');
+    var tTilt = line(40, TILT_COLOR);
+    var tAngle = line(53, '#ffffff');
+    var tMove = line(66, MOVE_COLOR);
+    var tSensor = line(79, 'rgba(255,255,255,0.75)');
 
     return function update(info) {
       var p = info.track.sample(info.state.s);

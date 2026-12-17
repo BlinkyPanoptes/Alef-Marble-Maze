@@ -59,9 +59,9 @@
     },
 
     tuning: {
-      // TEMPORARY (requested by the PM, 2026-12-14): an on-screen slider in the
-      // top band to find the best sensitivity on the iPad. When the best value
-      // is known, put it in `sensitivity` below and set this to false.
+      // On-screen sensitivity slider, large, in the bottom band, no text (slow
+      // marble icon on the left, fast marble icon on the right). Added by the PM
+      // on 2026-12-14; redesigned to Sam's notes on 2026-12-17. false removes it.
       showSensitivitySlider: true,
 
       // How strongly the marble responds to tilt: multiplies physics.gravity.

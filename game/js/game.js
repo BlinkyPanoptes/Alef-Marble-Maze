@@ -96,8 +96,20 @@
   var sensitivityPercent = Math.round(CONFIG.tuning.sensitivity * 100);
   setSensitivity(sensitivityPercent);
 
-  // TEMPORARY slider (config.tuning.showSensitivitySlider). The value is kept
-  // on the device, so a reload keeps the setting being tested.
+  // Sensitivity slider (config.tuning.showSensitivitySlider), large, in the
+  // bottom band, no text: slow marble icon - arrows - track - arrows - fast
+  // marble icon. The value is kept on the device, so a reload keeps it.
+  var SLOW_ICON =
+    '<svg viewBox="0 0 40 28" aria-hidden="true">' +
+    '<path d="M9 14H14" class="sens-trail"/>' +
+    '<circle cx="25" cy="14" r="9" class="sens-ball"/><circle cx="22" cy="10.5" r="2.6" class="sens-shine"/></svg>';
+  var FAST_ICON =
+    '<svg viewBox="0 0 40 28" aria-hidden="true">' +
+    '<path d="M3 7.5H17M0 14H16M3 20.5H17" class="sens-trail"/>' +
+    '<circle cx="29" cy="14" r="9" class="sens-ball"/><circle cx="26" cy="10.5" r="2.6" class="sens-shine"/></svg>';
+  var ARROW_LEFT = '<svg viewBox="0 0 12 16" aria-hidden="true"><path d="M11 1L1 8L11 15Z"/></svg>';
+  var ARROW_RIGHT = '<svg viewBox="0 0 12 16" aria-hidden="true"><path d="M1 1L11 8L1 15Z"/></svg>';
+
   if (CONFIG.tuning.showSensitivitySlider) (function () {
     try {
       var saved = parseFloat(window.localStorage.getItem(STORE_KEY));
@@ -105,28 +117,31 @@
     } catch (err) { /* storage blocked: start from the config value */ }
     setSensitivity(sensitivityPercent);
 
+    function part(cls, html) {
+      var span = document.createElement('span');
+      span.className = cls;
+      span.innerHTML = html;
+      return span;
+    }
     var box = document.createElement('div');
     box.id = 'sensitivity';
-    var label = document.createElement('label');
-    label.setAttribute('for', 'sensitivity-range');
-    var value = document.createElement('span');
-    label.appendChild(document.createTextNode('Sensitivity '));
-    label.appendChild(value);
     var range = document.createElement('input');
     range.type = 'range';
     range.id = 'sensitivity-range';
+    range.setAttribute('aria-label', 'Sensitivity'); // for screen readers only, not shown
     range.min = CONFIG.tuning.sliderMin;
     range.max = CONFIG.tuning.sliderMax;
     range.step = CONFIG.tuning.sliderStep;
     range.value = sensitivityPercent;
-    value.textContent = sensitivityPercent + '%';
-    box.appendChild(label);
+    box.appendChild(part('sens-icon', SLOW_ICON));
+    box.appendChild(part('sens-arrow', ARROW_LEFT));
     box.appendChild(range);
+    box.appendChild(part('sens-arrow', ARROW_RIGHT));
+    box.appendChild(part('sens-icon', FAST_ICON));
     stage.appendChild(box);
 
     range.addEventListener('input', function () {
       sensitivityPercent = clampPercent(parseFloat(range.value));
-      value.textContent = sensitivityPercent + '%';
       setSensitivity(sensitivityPercent);
       try { window.localStorage.setItem(STORE_KEY, String(sensitivityPercent)); } catch (err) {}
     });
